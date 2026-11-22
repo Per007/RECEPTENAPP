@@ -28,6 +28,8 @@ export interface RemoteRecipe {
 	servings?: number;
 	cookTime?: number;
 	notes?: string;
+	/** 'ai' = automatisch geïmporteerd via GreenPT. */
+	origin?: 'ai';
 	createdAt: string;
 	updatedAt: string;
 }
@@ -39,4 +41,49 @@ export type RecipeInput = Omit<RemoteRecipe, 'id' | 'updatedAt' | 'createdAt'> &
 
 export interface RecipeListResponse {
 	recipes: RemoteRecipe[];
+}
+
+// --- Recepten zoeken met AI (GreenPT) ---
+
+export const DEFAULT_AI_SOURCES = [
+	'ah.nl',
+	'leukerecepten.nl',
+	'24kitchen.nl',
+	'jumbo.com',
+	'smulweb.nl'
+];
+export const MAX_AI_SOURCES = 10;
+
+/** Voorwaarden waarmee gezocht wordt. Alles is optioneel, maar minstens één is nodig. */
+export interface AiCriteria {
+	ingredients?: string;
+	category?: RecipeCategory;
+	maxCookTime?: number;
+	servings?: number;
+	wishes?: string;
+}
+
+export interface AiSearchResult {
+	title: string;
+	url: string;
+	snippet: string;
+	/** De bron (domein) van de lijst waar dit resultaat bij hoort. */
+	source: string;
+}
+
+/** Een gevonden recept, nog niet bewaard. */
+export interface RecipeDraft {
+	title: string;
+	category: RecipeCategory;
+	ingredients: string[];
+	instructions: string;
+	servings?: number;
+	cookTime?: number;
+	sourceUrl: string;
+}
+
+export interface AiRecipeResponse {
+	recipe: RecipeDraft;
+	/** 'structured' = letterlijk uit de receptgegevens van de pagina, 'ai' = omgezet door het taalmodel. */
+	method: 'structured' | 'ai';
 }
