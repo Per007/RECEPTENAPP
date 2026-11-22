@@ -25,6 +25,7 @@ export interface Recipe {
 
     cookTime?: number;  // in minutes
     notes?: string;
+    origin?: 'ai';  // 'ai' = automatisch geïmporteerd via GreenPT
     createdAt: Date;
     updatedAt: Date;
 }

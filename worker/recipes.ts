@@ -43,6 +43,7 @@ function parseFields(body: unknown): { fields: StoredFields; createdAt?: string 
 	if (!isOptional(b.notes, 'string')) return null;
 	if (!isOptional(b.servings, 'number')) return null;
 	if (!isOptional(b.cookTime, 'number')) return null;
+	if (b.origin !== undefined && b.origin !== null && b.origin !== 'ai') return null;
 
 	let createdAt: string | undefined;
 	if (b.createdAt !== undefined && b.createdAt !== null) {
@@ -63,6 +64,7 @@ function parseFields(body: unknown): { fields: StoredFields; createdAt?: string 
 	if (typeof b.notes === 'string') fields.notes = b.notes;
 	if (typeof b.servings === 'number') fields.servings = b.servings;
 	if (typeof b.cookTime === 'number') fields.cookTime = b.cookTime;
+	if (b.origin === 'ai') fields.origin = 'ai';
 
 	return { fields, createdAt };
 }

@@ -190,3 +190,19 @@ describe('fotos', () => {
 		expect((await api('/api/photos/onbekend')).status).toBe(404);
 	});
 });
+
+describe('herkomst (origin)', () => {
+	it('bewaart origin "ai" en laat het weg als het niet is meegestuurd', async () => {
+		const code = await newBook();
+		const ai = (await (await put(code, 'ai1', { ...soep, origin: 'ai' })).json()) as RemoteRecipe;
+		expect(ai.origin).toBe('ai');
+		const plain = (await (await put(code, 'p1', soep)).json()) as RemoteRecipe;
+		expect('origin' in plain).toBe(false);
+		expect((await list(code)).find((r) => r.id === 'ai1')?.origin).toBe('ai');
+	});
+
+	it('weigert een onbekende origin', async () => {
+		const code = await newBook();
+		expect((await put(code, 'x1', { ...soep, origin: 'x' })).status).toBe(400);
+	});
+});

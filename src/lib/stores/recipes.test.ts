@@ -128,6 +128,31 @@ describe('addRecipe', () => {
 	});
 });
 
+describe('herkomst (origin)', () => {
+	it('stuurt origin mee bij toevoegen en bewaart het bij bewerken', async () => {
+		const original = await addRecipe({ ...soep, origin: 'ai', sourceUrl: 'https://ah.nl/r' });
+		expect(mocked.saveRecipe.mock.calls[0][1].origin).toBe('ai');
+		expect(original.origin).toBe('ai');
+
+		await updateRecipe(original.id, { title: 'Snert' });
+		expect(mocked.saveRecipe.mock.calls[1][1].origin).toBe('ai');
+		expect((await db.getRecipe(original.id))?.origin).toBe('ai');
+	});
+
+	it('neemt origin mee bij importeren uit een exportbestand', async () => {
+		const text = JSON.stringify({
+			recipes: [{ title: 'Pasta', category: 'hoofdgerecht', origin: 'ai', sourceUrl: 'https://ah.nl/r' }]
+		});
+		await importRecipes(new File([text], 'export.json'), 'merge');
+		expect(mocked.saveRecipe.mock.calls[0][1].origin).toBe('ai');
+	});
+
+	it('zonder origin blijft het veld weg', async () => {
+		await addRecipe(soep);
+		expect(mocked.saveRecipe.mock.calls[0][1].origin).toBeUndefined();
+	});
+});
+
 describe('updateRecipe', () => {
 	it('uploadt alleen nieuwe fotos en houdt het id van bestaande', async () => {
 		const original = await addRecipe({ ...soep, photos: ['data:a'] });

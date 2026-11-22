@@ -191,6 +191,7 @@ function toInput(recipe: NewRecipe, photoIds: string[], createdAt?: Date): Recip
         servings: recipe.servings,
         cookTime: recipe.cookTime,
         notes: recipe.notes,
+        origin: recipe.origin,
         photoIds,
         createdAt: createdAt?.toISOString()
     };
@@ -383,7 +384,8 @@ function parseImportShape(text: string): { recipe: NewRecipe; createdAt?: Date }
             isFavorite: r.isFavorite === true,
             servings: number_(r.servings),
             cookTime: number_(r.cookTime),
-            notes: text_(r.notes)
+            notes: text_(r.notes),
+            origin: r.origin === 'ai' ? 'ai' : undefined
         };
         return { recipe, createdAt: created && !isNaN(created.getTime()) ? created : undefined };
     });
