@@ -1,23 +1,17 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { base } from "$app/paths";
-  import { CATEGORIES, getCategoryLabel, type RecipeCategory } from "$lib/db/types";
+  import { CATEGORIES, getCategoryLabel } from "$lib/db/types";
   import type { AiCriteria, AiSearchResult, RecipeDraft } from "$lib/api/types";
+  import { aiSearch as lastSearch, rememberImport } from "$lib/stores/aiSearch";
   import { aiRecipe, aiSearch, ApiError, OfflineError } from "$lib/api/client";
   import { addRecipe, saveErrorMessage } from "$lib/stores/recipes";
   import { settings } from "$lib/stores/settings";
   import Button from "$lib/components/Button.svelte";
   import Icon from "$lib/components/Icon.svelte";
 
-  // Voorwaarden
-  let ingredients = $state("");
-  let category = $state<RecipeCategory | "">("");
-  let maxCookTime = $state<number | undefined>(undefined);
-  let servings = $state<number | undefined>(undefined);
-  let wishes = $state("");
-
-  // Resultaten en voorbeeld
-  let results = $state<AiSearchResult[] | null>(null);
+  // Voorwaarden, resultaten en wat al geïmporteerd is staan in $lastSearch, zodat ze er na
+  // het importeren (en terug navigeren) nog zijn.
   let isSearching = $state(false);
   let openUrl = $state<string | null>(null);
   let loadingUrl = $state<string | null>(null);
@@ -28,6 +22,7 @@
 
   function criteria(): AiCriteria {
     const c: AiCriteria = {};
+    const { ingredients, category, maxCookTime, servings, wishes } = $lastSearch;
     if (ingredients.trim()) c.ingredients = ingredients.trim();
     if (category) c.category = category;
     if (maxCookTime && maxCookTime > 0) c.maxCookTime = Math.round(maxCookTime);
@@ -71,11 +66,12 @@
     }
     isSearching = true;
     errorMessage = "";
-    results = null;
+    lastSearch.update((s) => ({ ...s, results: null }));
     openUrl = null;
     draft = null;
     try {
-      results = await aiSearch(c, $settings.aiSources);
+      const results = await aiSearch(c, $settings.aiSources);
+      lastSearch.update((s) => ({ ...s, results }));
     } catch (error) {
       errorMessage = aiErrorMessage(error);
     } finally {
@@ -96,7 +92,7 @@
         url: result.url,
         sources: $settings.aiSources,
         content: result.content,
-        category: category || undefined,
+        category: $lastSearch.category || undefined,
       });
       draft = response.recipe;
       draftMethod = response.method;
@@ -109,7 +105,8 @@
   }
 
   async function importDraft() {
-    if (!draft) return;
+    if (!draft || !openUrl) return;
+    const url = openUrl;
     isImporting = true;
     errorMessage = "";
     try {
@@ -125,7 +122,9 @@
         isFavorite: false,
         origin: "ai",
       });
-      goto(`${base}/recepten/${recipe.id}`);
+      rememberImport(url, recipe.id);
+      // "van=zoeken": de receptpagina toont dan een link terug naar deze resultaten.
+      goto(`${base}/recepten/${recipe.id}?van=zoeken`);
     } catch (error) {
       errorMessage = saveErrorMessage(error);
     } finally {
@@ -160,12 +159,12 @@
     <form class="panel" onsubmit={search}>
       <div class="form-group">
         <label for="ai-ingredients">Ingrediënten die ik wil gebruiken</label>
-        <input id="ai-ingredients" type="text" bind:value={ingredients} placeholder="bijv. courgette, feta" maxlength="300" />
+        <input id="ai-ingredients" type="text" bind:value={$lastSearch.ingredients} placeholder="bijv. courgette, feta" maxlength="300" />
       </div>
       <div class="form-row">
         <div class="form-group">
           <label for="ai-category">Soort gerecht</label>
-          <select id="ai-category" bind:value={category}>
+          <select id="ai-category" bind:value={$lastSearch.category}>
             <option value="">Maakt niet uit</option>
             {#each CATEGORIES as cat}
               <option value={cat.value}>{cat.label}</option>
@@ -174,16 +173,16 @@
         </div>
         <div class="form-group">
           <label for="ai-time">Max. kooktijd (min)</label>
-          <input id="ai-time" type="number" min="1" max="1440" inputmode="numeric" bind:value={maxCookTime} />
+          <input id="ai-time" type="number" min="1" max="1440" inputmode="numeric" bind:value={$lastSearch.maxCookTime} />
         </div>
         <div class="form-group">
           <label for="ai-servings">Personen</label>
-          <input id="ai-servings" type="number" min="1" max="100" inputmode="numeric" bind:value={servings} />
+          <input id="ai-servings" type="number" min="1" max="100" inputmode="numeric" bind:value={$lastSearch.servings} />
         </div>
       </div>
       <div class="form-group">
         <label for="ai-wishes">Wensen</label>
-        <input id="ai-wishes" type="text" bind:value={wishes} placeholder="bijv. vegetarisch, zonder noten" maxlength="300" />
+        <input id="ai-wishes" type="text" bind:value={$lastSearch.wishes} placeholder="bijv. vegetarisch, zonder noten" maxlength="300" />
       </div>
       <Button type="submit" disabled={isSearching} fullWidth>
         <Icon name="search" size={20} />
@@ -199,7 +198,8 @@
       <p class="status" role="status">Recepten zoeken op {$settings.aiSources.length} sites… Dit kan even duren.</p>
     {/if}
 
-    {#if results}
+    {#if $lastSearch.results}
+      {@const results = $lastSearch.results}
       {#if results.length === 0}
         <p class="status" role="status">Niets gevonden. Probeer minder of andere voorwaarden.</p>
       {:else}
@@ -211,6 +211,13 @@
                 <div>
                   <h3>{result.title}</h3>
                   <p class="result-source">{result.source}</p>
+                  {#if $lastSearch.imported[result.url]}
+                    <p class="result-imported">
+                      <Icon name="check" size={18} strokeWidth={3} />
+                      Geïmporteerd ·
+                      <a href="{base}/recepten/{$lastSearch.imported[result.url]}?van=zoeken">Bekijk recept</a>
+                    </p>
+                  {/if}
                   {#if result.snippet}<p class="result-snippet">{result.snippet}</p>{/if}
                 </div>
                 <Button
@@ -377,6 +384,15 @@
     font-weight: 600;
     font-size: var(--font-size-sm);
     margin: 2px 0 0;
+  }
+
+  .result-imported {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: var(--space-xs) 0 0;
+    color: var(--color-primary);
+    font-weight: 600;
   }
 
   .result-snippet {

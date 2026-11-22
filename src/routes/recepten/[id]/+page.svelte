@@ -31,6 +31,8 @@
   let selectedImage = $state<string | null>(null);
 
   const recipeId = $page.params.id ?? "";
+  /** Net geïmporteerd via "Zoek met AI": de terugknop gaat dan naar de zoekresultaten. */
+  const fromAiSearch = $derived($page.url.searchParams.get("van") === "zoeken");
 
   onMount(async () => {
     try {
@@ -241,10 +243,17 @@
     </div>
   {:else}
     <div class="container">
-      <a href="{base}/recepten" class="back-link">
-        <Icon name="arrow-left" size={22} />
-        Alle recepten
-      </a>
+      {#if fromAiSearch}
+        <a href="{base}/recepten/zoeken" class="back-link">
+          <Icon name="arrow-left" size={22} />
+          Terug naar zoekresultaten
+        </a>
+      {:else}
+        <a href="{base}/recepten" class="back-link">
+          <Icon name="arrow-left" size={22} />
+          Alle recepten
+        </a>
+      {/if}
 
       {#if isSharedPreview}
         <div class="shared-banner" role="note">
