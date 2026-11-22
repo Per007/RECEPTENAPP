@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanText, extractRecipe, mapCategory, pageText, parseIsoDuration, parseYield } from './jsonld';
+import { cleanText, extractImage, extractRecipe, mapCategory, pageText, parseIsoDuration, parseYield } from './jsonld';
 
 const page = (data: unknown) =>
 	`<html><head><script type="application/ld+json">${JSON.stringify(data)}</script></head><body>x</body></html>`;
@@ -138,5 +138,38 @@ describe('pageText', () => {
 	it('haalt scripts, styles en tags weg en kort in', () => {
 		const text = pageText('<style>a{}</style><script>x()</script><h1>Titel</h1><p>Tekst</p>', 8);
 		expect(text).toBe('Titel Te');
+	});
+});
+
+describe('extractImage', () => {
+	const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+	const page = 'https://www.jumbo.com/recepten/pasta';
+
+	it('neemt de afbeelding uit de receptgegevens, in elke vorm', () => {
+		expect(extractImage(ld({ '@type': 'Recipe', image: 'https://img.jumbo.com/a.jpg' }), page)).toBe('https://img.jumbo.com/a.jpg');
+		expect(extractImage(ld({ '@type': 'Recipe', image: ['https://x.nl/b.jpg', 'https://x.nl/c.jpg'] }), page)).toBe('https://x.nl/b.jpg');
+		expect(extractImage(ld({ '@type': 'Recipe', image: { '@type': 'ImageObject', url: '/img/d.jpg' } }), page)).toBe(
+			'https://www.jumbo.com/img/d.jpg'
+		);
+	});
+
+	it('volgt een verwijzing met @id naar een ImageObject in de graph', () => {
+		const html = ld({
+			'@graph': [
+				{ '@type': 'ImageObject', '@id': '#foto', contentUrl: 'https://cdn.x.nl/e.webp' },
+				{ '@type': 'Recipe', name: 'X', image: { '@id': '#foto' } }
+			]
+		});
+		expect(extractImage(html, page)).toBe('https://cdn.x.nl/e.webp');
+	});
+
+	it('valt terug op og:image, ook met content voor property en met entiteiten', () => {
+		const html = '<meta content="https://x.nl/f.jpg?w=1&amp;h=2" property="og:image">';
+		expect(extractImage(html, page)).toBe('https://x.nl/f.jpg?w=1&h=2');
+	});
+
+	it('geen foto of alleen http: null', () => {
+		expect(extractImage('<p>niets</p>', page)).toBeNull();
+		expect(extractImage('<meta property="og:image" content="http://x.nl/g.jpg">', page)).toBeNull();
 	});
 });

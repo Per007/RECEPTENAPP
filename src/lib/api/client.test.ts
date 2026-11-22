@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
 	ApiError,
+	aiPhoto,
+	aiPhotos,
 	OfflineError,
 	checkCode,
 	createBook,
@@ -169,5 +171,24 @@ describe('api client', () => {
 	it('geeft OfflineError als de server te lang niet antwoordt', async () => {
 		fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
 		await expect(listRecipes()).rejects.toBeInstanceOf(OfflineError);
+	});
+
+	it('aiPhotos stuurt titel, bronnen en bronpagina en geeft de fotos terug', async () => {
+		const photo = { imageUrl: 'https://x.nl/a.jpg', token: 't', pageUrl: 'https://x.nl/r', source: 'x.nl' };
+		fetchMock.mockResolvedValue(reply(200, { photos: [photo] }));
+		const request = { title: 'Soep', sources: ['x.nl'], sourceUrl: 'https://x.nl/r' };
+		expect(await aiPhotos(request)).toEqual([photo]);
+		const { url, init } = lastCall();
+		expect(url).toBe('/api/ai/photos');
+		expect(JSON.parse(String(init.body))).toEqual(request);
+	});
+
+	it('aiPhoto vraagt de ondertekende url op en geeft de bytes terug', async () => {
+		fetchMock.mockResolvedValue(new Response(new Uint8Array([1, 2]), { headers: { 'Content-Type': 'image/png' } }));
+		const blob = await aiPhoto({ imageUrl: 'https://x.nl/a.jpg', token: 't', pageUrl: 'https://x.nl/r', source: 'x.nl' });
+		expect(blob.size).toBe(2);
+		const { url, init } = lastCall();
+		expect(url).toBe('/api/ai/photo');
+		expect(JSON.parse(String(init.body))).toEqual({ url: 'https://x.nl/a.jpg', token: 't' });
 	});
 });

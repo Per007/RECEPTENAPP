@@ -5,6 +5,7 @@ import { fail, json } from '../http';
 import type { Env } from '../index';
 import { chatExtract, GreenptError, webSearch, type FetchFn, type WebResult } from './greenpt';
 import { extractRecipe, pageText } from './jsonld';
+import { photoFromPage } from './photos';
 import { hostAllowed, parseSources } from './sources';
 
 const MAX_RESULTS = 10;
@@ -19,7 +20,7 @@ export function aiStatus(env: Env): Response {
 	return json({ available: Boolean(env.GREENPT_API_KEY) });
 }
 
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
 	try {
 		const body = await request.json();
 		return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
@@ -28,7 +29,7 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 	}
 }
 
-const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, MAX_TEXT) : '');
+export const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, MAX_TEXT) : '');
 const count = (v: unknown, max: number) =>
 	typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= max ? v : undefined;
 const category = (v: unknown) =>
@@ -60,7 +61,7 @@ export function buildQuery(criteria: AiCriteria, source: string): string {
 	return parts.join(' ');
 }
 
-function aiError(error: unknown): Response {
+export function aiError(error: unknown): Response {
 	if (error instanceof GreenptError && error.status === 429) return fail(429, 'rate_limited');
 	console.error(error);
 	return fail(502, 'ai_failed');
@@ -110,10 +111,39 @@ export async function aiSearch(request: Request, env: Env, fetchFn: FetchFn = fe
 }
 
 /**
+ * Leest een antwoord tot hooguit max bytes. Is het groter, dan geeft het het begin (truncate)
+ * of null.
+ */
+export async function readLimited(response: Response, max: number, truncate: boolean): Promise<Uint8Array | null> {
+	if (!response.body) return null;
+	const reader = response.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		size += value.byteLength;
+		if (size > max) {
+			await reader.cancel();
+			if (!truncate) return null;
+			break;
+		}
+		chunks.push(value);
+	}
+	const bytes = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0));
+	let offset = 0;
+	for (const chunk of chunks) {
+		bytes.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return bytes;
+}
+
+/**
  * Haalt een pagina op met een tijds- en groottegrens. Doorverwijzingen volgen we zelf,
  * en alleen naar sites op de bronnenlijst. Null als het niet lukt.
  */
-async function fetchPage(url: string, sources: string[], fetchFn: FetchFn): Promise<string | null> {
+export async function fetchPage(url: string, sources: string[], fetchFn: FetchFn): Promise<string | null> {
 	try {
 		const signal = AbortSignal.timeout(8_000);
 		let current = url;
@@ -130,26 +160,9 @@ async function fetchPage(url: string, sources: string[], fetchFn: FetchFn): Prom
 			if (!hostAllowed(current, sources)) return null;
 			response = null;
 		}
-		if (!response || !response.ok || !response.body) return null;
-		const reader = response.body.getReader();
-		const chunks: Uint8Array[] = [];
-		let size = 0;
-		for (;;) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			size += value.byteLength;
-			if (size > MAX_PAGE_BYTES) {
-				await reader.cancel();
-				break;
-			}
-			chunks.push(value);
-		}
-		const bytes = new Uint8Array(Math.min(size, MAX_PAGE_BYTES));
-		let offset = 0;
-		for (const chunk of chunks) {
-			bytes.set(chunk, offset);
-			offset += chunk.byteLength;
-		}
+		if (!response || !response.ok) return null;
+		const bytes = await readLimited(response, MAX_PAGE_BYTES, true);
+		if (!bytes) return null;
 		return new TextDecoder().decode(bytes);
 	} catch {
 		return null;
@@ -167,8 +180,10 @@ export async function aiRecipe(request: Request, env: Env, fetchFn: FetchFn = fe
 	const fallbackCategory = category(body.category);
 
 	const html = await fetchPage(url, sources, fetchFn);
+	const photo = html ? await photoFromPage(html, url, hostAllowed(url, sources)!, key) : null;
+	const withPhoto = (response: AiRecipeResponse) => (photo ? { ...response, photo } : response);
 	const structured = html ? extractRecipe(html, url, fallbackCategory) : null;
-	if (structured) return json({ recipe: structured, method: 'structured' } satisfies AiRecipeResponse);
+	if (structured) return json(withPhoto({ recipe: structured, method: 'structured' }));
 
 	const pageContent = html ? pageText(html) : '';
 	const given = typeof body.content === 'string' ? body.content.trim().slice(0, MAX_CONTENT_CHARS) : '';
@@ -178,7 +193,7 @@ export async function aiRecipe(request: Request, env: Env, fetchFn: FetchFn = fe
 	try {
 		const recipe = await chatExtract(key, content, url, fallbackCategory, fetchFn);
 		if (!recipe) return fail(422, 'no_recipe_found');
-		return json({ recipe, method: 'ai' } satisfies AiRecipeResponse);
+		return json(withPhoto({ recipe, method: 'ai' }));
 	} catch (error) {
 		return aiError(error);
 	}

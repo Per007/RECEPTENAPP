@@ -65,6 +65,15 @@ De server heeft daarvoor een GreenPT-sleutel nodig (aanmaken op
 Zonder sleutel meldt Instellingen dat AI-zoeken op de server niet beschikbaar is. Per
 receptenboek mogen er 10 AI-verzoeken per minuut gedaan worden.
 
+### Foto's van gerechten zoeken
+
+Met dezelfde schakelaar verschijnt bij een recept (en bij nieuw/bewerken) de knop **Zoek foto
+online**. De server kijkt op de bronpagina van het recept en zoekt via GreenPT op de
+bronnenlijst; per pagina neemt hij de foto uit de receptgegevens (of de deelafbeelding). Je
+kiest er één, de app verkleint hem en bewaart hem als gewone receptfoto. Bij importeren via
+"Zoek met AI" kan de foto van de receptpagina meteen mee. De server haalt alleen foto's op die
+hij zelf vond (ondertekende url's). De foto's zijn van de receptsites: alleen voor eigen gebruik.
+
 ## Code kwijt?
 
 Zolang er nog één gekoppeld apparaat is: Instellingen → Ander apparaat koppelen toont de

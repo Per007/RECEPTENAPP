@@ -99,4 +99,23 @@ export interface AiRecipeResponse {
 	recipe: RecipeDraft;
 	/** 'structured' = letterlijk uit de receptgegevens van de pagina, 'ai' = omgezet door het taalmodel. */
 	method: 'structured' | 'ai';
+	/** De foto van het gerecht op die pagina, als die er is. */
+	photo?: PhotoCandidate;
+}
+
+/** Een gevonden foto van een gerecht. De server ondertekent de url, zodat hij alleen gevonden foto's ophaalt. */
+export interface PhotoCandidate {
+	imageUrl: string;
+	token: string;
+	/** De pagina waar de foto op staat. */
+	pageUrl: string;
+	/** De site (bijv. "jumbo.com"). */
+	source: string;
+}
+
+export interface AiPhotosRequest {
+	title: string;
+	sources: string[];
+	/** De bronpagina van het recept: daar kijken we eerst. */
+	sourceUrl?: string;
 }

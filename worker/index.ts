@@ -1,4 +1,5 @@
 import { aiRecipe, aiSearch, aiStatus } from './ai/handlers';
+import { aiPhoto, aiPhotos } from './ai/photos';
 import { authenticate, createBook } from './books';
 import { fail, json } from './http';
 import { cleanupOrphanPhotos, getPhoto, uploadPhoto } from './photos';
@@ -60,12 +61,19 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 	if (pathname === '/api/book' && method === 'GET') return json({ ok: true });
 
 	if (pathname === '/api/ai/status' && method === 'GET') return aiStatus(env);
-	if (method === 'POST' && (pathname === '/api/ai/search' || pathname === '/api/ai/recipe')) {
+	// Een gevonden foto ophalen kost geen AI en is ondertekend; die telt niet mee voor de AI-grens.
+	if (pathname === '/api/ai/photo' && method === 'POST') return aiPhoto(request, env);
+	const aiRoutes: Record<string, (request: Request, env: Env) => Promise<Response>> = {
+		'/api/ai/search': aiSearch,
+		'/api/ai/recipe': aiRecipe,
+		'/api/ai/photos': aiPhotos
+	};
+	if (method === 'POST' && aiRoutes[pathname]) {
 		if (env.AI_LIMITER) {
 			const { success } = await env.AI_LIMITER.limit({ key: bookId });
 			if (!success) return fail(429, 'rate_limited');
 		}
-		return pathname === '/api/ai/search' ? aiSearch(request, env) : aiRecipe(request, env);
+		return aiRoutes[pathname](request, env);
 	}
 	if (pathname === '/api/recipes' && method === 'GET') return listRecipes(env, bookId);
 	if (pathname === '/api/recipes' && method === 'DELETE') return deleteAllRecipes(env, bookId);

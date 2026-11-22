@@ -2,10 +2,12 @@ import { getBookCode } from '$lib/stores/book';
 import {
 	CODE_HEADER,
 	type AiCriteria,
+	type AiPhotosRequest,
 	type AiRecipeRequest,
 	type AiRecipeResponse,
 	type AiSearchResult,
 	type NewBookResponse,
+	type PhotoCandidate,
 	type RecipeInput,
 	type RecipeListResponse,
 	type RemoteRecipe
@@ -178,4 +180,24 @@ export async function aiRecipe(input: AiRecipeRequest): Promise<AiRecipeResponse
 		contentType: 'application/json'
 	});
 	return (await response.json()) as AiRecipeResponse;
+}
+
+/** Zoekt foto's van een gerecht op de bronnen (en de eigen bronpagina van het recept). */
+export async function aiPhotos(input: AiPhotosRequest): Promise<PhotoCandidate[]> {
+	const response = await request('/api/ai/photos', {
+		method: 'POST',
+		body: JSON.stringify(input),
+		contentType: 'application/json'
+	});
+	return ((await response.json()) as { photos: PhotoCandidate[] }).photos;
+}
+
+/** Haalt een gevonden foto op via de server. */
+export async function aiPhoto(photo: PhotoCandidate): Promise<Blob> {
+	const response = await request('/api/ai/photo', {
+		method: 'POST',
+		body: JSON.stringify({ url: photo.imageUrl, token: photo.token }),
+		contentType: 'application/json'
+	});
+	return response.blob();
 }

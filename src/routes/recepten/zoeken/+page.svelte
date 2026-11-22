@@ -2,9 +2,10 @@
   import { goto } from "$app/navigation";
   import { base } from "$app/paths";
   import { CATEGORIES, getCategoryLabel } from "$lib/db/types";
-  import type { AiCriteria, AiSearchResult, RecipeDraft } from "$lib/api/types";
+  import type { AiCriteria, AiSearchResult, PhotoCandidate, RecipeDraft } from "$lib/api/types";
   import { aiSearch as lastSearch, rememberImport } from "$lib/stores/aiSearch";
-  import { aiRecipe, aiSearch, ApiError, OfflineError } from "$lib/api/client";
+  import { aiPhoto, aiRecipe, aiSearch, ApiError, OfflineError } from "$lib/api/client";
+  import { resizeImage } from "$lib/utils/image";
   import { addRecipe, saveErrorMessage } from "$lib/stores/recipes";
   import { settings } from "$lib/stores/settings";
   import Button from "$lib/components/Button.svelte";
@@ -17,6 +18,9 @@
   let loadingUrl = $state<string | null>(null);
   let draft = $state<RecipeDraft | null>(null);
   let draftMethod = $state<"structured" | "ai">("structured");
+  /** De foto van het gerecht op de receptpagina, en of die mee moet bij importeren. */
+  let draftPhoto = $state<PhotoCandidate | null>(null);
+  let withPhoto = $state(true);
   let isImporting = $state(false);
   let errorMessage = $state("");
 
@@ -96,6 +100,8 @@
       });
       draft = response.recipe;
       draftMethod = response.method;
+      draftPhoto = response.photo ?? null;
+      withPhoto = true;
       openUrl = result.url;
     } catch (error) {
       errorMessage = aiErrorMessage(error);
@@ -110,6 +116,15 @@
     isImporting = true;
     errorMessage = "";
     try {
+      // De foto is een extraatje: lukt het ophalen niet, dan importeren we zonder.
+      const photos: string[] = [];
+      if (draftPhoto && withPhoto) {
+        try {
+          photos.push(await resizeImage(await aiPhoto(draftPhoto)));
+        } catch (error) {
+          console.warn("Foto ophalen mislukt", error);
+        }
+      }
       const recipe = await addRecipe({
         title: draft.title,
         category: draft.category,
@@ -118,7 +133,7 @@
         servings: draft.servings,
         cookTime: draft.cookTime,
         sourceUrl: draft.sourceUrl,
-        photos: [],
+        photos,
         isFavorite: false,
         origin: "ai",
       });
@@ -232,6 +247,9 @@
 
               {#if openUrl === result.url && draft}
                 <div class="preview">
+                  {#if draftPhoto}
+                    <img class="preview-photo" src={draftPhoto.imageUrl} alt="" referrerpolicy="no-referrer" />
+                  {/if}
                   <h4>{draft.title}</h4>
                   <p class="preview-meta">
                     {getCategoryLabel(draft.category)}
@@ -259,6 +277,12 @@
                       Bekijk op {result.source} <Icon name="external" size={16} />
                     </a>
                   </p>
+                  {#if draftPhoto}
+                    <label class="with-photo">
+                      <input type="checkbox" bind:checked={withPhoto} />
+                      Foto van {result.source} meenemen
+                    </label>
+                  {/if}
                   <Button onclick={importDraft} disabled={isImporting}>
                     <Icon name="plus" size={20} />
                     {isImporting ? "Importeren…" : "Importeren"}
@@ -274,6 +298,29 @@
 </div>
 
 <style>
+  .preview-photo {
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: var(--border-radius-md);
+    margin-bottom: var(--space-sm);
+    background: var(--color-bg-subtle);
+  }
+
+  .with-photo {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: var(--touch-target-min);
+    margin-bottom: var(--space-sm);
+    cursor: pointer;
+  }
+
+  .with-photo input {
+    width: 22px;
+    height: 22px;
+  }
+
   .page {
     padding: var(--space-lg) var(--content-padding);
     max-width: 760px;

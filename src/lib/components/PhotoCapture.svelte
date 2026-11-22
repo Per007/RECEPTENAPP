@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { resizeImage } from "$lib/utils/image";
+
   interface Props {
     onCapture?: (imageData: string) => void;
     maxSize?: number; // Max dimension in pixels
@@ -26,7 +28,7 @@
     isProcessing = true;
 
     try {
-      const imageData = await processImage(file);
+      const imageData = await resizeImage(file, maxSize);
       onCapture?.(imageData);
     } catch (error) {
       console.error("Error processing image:", error);
@@ -38,60 +40,6 @@
     }
   }
 
-  async function processImage(file: File): Promise<string> {
-    console.log("Processing image:", file.name, file.type, file.size);
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          // Resize if needed
-          const canvas = document.createElement("canvas");
-          let { width, height } = img;
-
-          if (width > maxSize || height > maxSize) {
-            if (width > height) {
-              height = (height / width) * maxSize;
-              width = maxSize;
-            } else {
-              width = (width / height) * maxSize;
-              height = maxSize;
-            }
-          }
-
-          // Important: Canvas dimensions must be integers
-          canvas.width = Math.floor(width);
-          canvas.height = Math.floor(height);
-
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            reject(new Error("Could not get canvas context"));
-            return;
-          }
-
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          // Convert to base64 with compression
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-          console.log("Image processed successfully, length:", dataUrl.length);
-          resolve(dataUrl);
-        };
-
-        img.onerror = (err) => {
-          console.error("Image load error:", err);
-          reject(new Error("Failed to load image"));
-        };
-        img.src = e.target?.result as string;
-      };
-
-      reader.onerror = (err) => {
-        console.error("FileReader error:", err);
-        reject(new Error("Failed to read file"));
-      };
-      reader.readAsDataURL(file);
-    });
-  }
 </script>
 
 <div class="photo-capture">

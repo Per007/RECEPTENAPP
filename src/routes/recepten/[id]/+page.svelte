@@ -10,7 +10,10 @@
     saveErrorMessage,
     deleteRecipe,
     recipes,
+    updateRecipe,
   } from "$lib/stores/recipes";
+  import { MAX_PHOTOS_PER_RECIPE } from "$lib/api/types";
+  import PhotoSearch from "$lib/components/PhotoSearch.svelte";
   import {
     getCategoryLabel,
     getCategoryIcon,
@@ -448,6 +451,17 @@
               </li>
             {/each}
           </ul>
+        </section>
+      {/if}
+
+      {#if !isSharedPreview && $settings.aiSearch && recipe.photos.length < MAX_PHOTOS_PER_RECIPE}
+        {@const current = recipe}
+        <section class="extra-section" aria-label="Foto online zoeken">
+          <PhotoSearch
+            title={current.title}
+            sourceUrl={current.sourceUrl}
+            onPick={(imageData) => updateRecipe(current.id, { photos: [...current.photos, imageData] })}
+          />
         </section>
       {/if}
 

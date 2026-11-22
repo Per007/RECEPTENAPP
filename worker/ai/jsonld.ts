@@ -174,3 +174,76 @@ export function extractRecipe(html: string, url: string, fallbackCategory?: Reci
 	}
 	return null;
 }
+
+/** De url van een afbeelding in schema.org-vorm: tekst, lijst of ImageObject (ook via "@id" in de graph). */
+function imageUrl(value: unknown, graph: Json[], depth = 0): string | null {
+	if (depth > 4 || value == null) return null;
+	if (typeof value === 'string') return value.trim() || null;
+	if (Array.isArray(value)) {
+		for (const item of value) {
+			const found = imageUrl(item, graph, depth + 1);
+			if (found) return found;
+		}
+		return null;
+	}
+	if (!isObject(value)) return null;
+	const direct = value.url ?? value.contentUrl;
+	if (typeof direct === 'string' && direct.trim()) return direct.trim();
+	const id = value['@id'];
+	if (typeof id === 'string') {
+		const target = graph.find((node) => node['@id'] === id && node !== value);
+		if (target) return imageUrl(target, graph, depth + 1);
+	}
+	return null;
+}
+
+/** Alle objecten in een JSON-LD-blok (voor verwijzingen met "@id"). */
+function graphNodes(data: unknown): Json[] {
+	if (Array.isArray(data)) return data.flatMap(graphNodes);
+	if (!isObject(data)) return [];
+	return [data, ...(Array.isArray(data['@graph']) ? data['@graph'].filter(isObject) : [])];
+}
+
+/** Absolute https-url, of null. */
+function absoluteHttps(src: string, pageUrl: string): string | null {
+	try {
+		const url = new URL(decodeEntities(src), pageUrl);
+		return url.protocol === 'https:' ? url.toString() : null;
+	} catch {
+		return null;
+	}
+}
+
+/** De content van een <meta property|name="..."> (in elke volgorde van attributen). */
+function metaContent(html: string, names: string[]): string | null {
+	for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+		const name = tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+		if (!name || !names.includes(name)) continue;
+		const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1];
+		if (content) return content;
+	}
+	return null;
+}
+
+/**
+ * De foto van het gerecht op een pagina: eerst de afbeelding uit de receptgegevens,
+ * anders de deelafbeelding (og:image / twitter:image). Null als er geen https-foto is.
+ */
+export function extractImage(html: string, pageUrl: string): string | null {
+	const blocks = html.matchAll(/<script[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi);
+	for (const [, content] of blocks) {
+		let data: unknown;
+		try {
+			data = JSON.parse(content.trim());
+		} catch {
+			continue;
+		}
+		const node = findRecipe(data);
+		if (!node) continue;
+		const src = imageUrl(node.image, graphNodes(data));
+		const url = src ? absoluteHttps(src, pageUrl) : null;
+		if (url) return url;
+	}
+	const meta = metaContent(html, ['og:image', 'og:image:secure_url', 'twitter:image']);
+	return meta ? absoluteHttps(meta, pageUrl) : null;
+}

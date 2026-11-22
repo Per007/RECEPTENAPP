@@ -5,6 +5,8 @@
   import { addRecipe, saveErrorMessage } from "$lib/stores/recipes";
   import Button from "$lib/components/Button.svelte";
   import PhotoCapture from "$lib/components/PhotoCapture.svelte";
+  import PhotoSearch from "$lib/components/PhotoSearch.svelte";
+  import { settings } from "$lib/stores/settings";
   import { MAX_PHOTOS_PER_RECIPE } from "$lib/api/types";
 
   let title = $state("");
@@ -153,6 +155,9 @@
           <label>Foto's</label>
           {#if photos.length < MAX_PHOTOS_PER_RECIPE}
             <PhotoCapture onCapture={handlePhotoCapture} />
+            {#if $settings.aiSearch}
+              <PhotoSearch {title} {sourceUrl} onPick={handlePhotoCapture} />
+            {/if}
           {:else}
             <p class="photo-limit">Maximaal {MAX_PHOTOS_PER_RECIPE} foto's per recept. Verwijder er een om een nieuwe toe te voegen.</p>
           {/if}
