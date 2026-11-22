@@ -13,7 +13,7 @@
   // Alleen soorten waar recepten in staan; een lege soort kiezen levert niets op.
   // De gekozen soort blijft altijd zichtbaar, zodat u hem weer kunt uitzetten.
   const options = $derived([
-    { value: "all" as const, label: "Alles", icon: "" },
+    { value: "all" as const, label: "Alles", icon: null },
     ...CATEGORIES.filter((c) => counts[c.value] || selected === c.value),
   ]);
 
@@ -38,7 +38,7 @@
         {#if active}
           <Icon name="check" size={20} strokeWidth={3} />
         {:else if option.icon}
-          <span class="chip-icon" aria-hidden="true">{option.icon}</span>
+          <span class="chip-icon"><Icon name={option.icon} size={20} /></span>
         {/if}
         <span>{option.label}</span>
         {#if counts[option.value]}
@@ -88,8 +88,8 @@
   }
 
   .chip-icon {
-    font-size: 1.15em;
-    line-height: 1;
+    display: inline-flex;
+    color: var(--color-primary);
   }
 
   .chip-count {

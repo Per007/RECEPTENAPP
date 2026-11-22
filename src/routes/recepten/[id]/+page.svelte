@@ -274,7 +274,7 @@
 
         <div class="hero-text">
           <p class="category-chip">
-            <span aria-hidden="true">{getCategoryIcon(recipe.category)}</span>
+            <Icon name={getCategoryIcon(recipe.category)} size={20} />
             {getCategoryLabel(recipe.category)}
           </p>
           {#if recipe.origin === "ai"}

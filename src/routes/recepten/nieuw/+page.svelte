@@ -144,7 +144,7 @@
           <label for="category">Categorie</label>
           <select id="category" bind:value={category}>
             {#each CATEGORIES as cat}
-              <option value={cat.value}>{cat.icon} {cat.label}</option>
+              <option value={cat.value}>{cat.label}</option>
             {/each}
           </select>
         </div>

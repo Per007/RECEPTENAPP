@@ -22,9 +22,9 @@
       {#if hasPhoto}
         <img src={recipe.photos[0]} alt="" loading="lazy" />
       {:else}
-        <span class="placeholder-icon" aria-hidden="true"
-          >{getCategoryIcon(recipe.category)}</span
-        >
+        <span class="placeholder-icon">
+          <Icon name={getCategoryIcon(recipe.category)} size={56} strokeWidth={1.5} />
+        </span>
       {/if}
     </div>
 
@@ -32,7 +32,7 @@
       <h3 class="card-title">{recipe.title}</h3>
       <p class="card-meta">
         <span class="meta-item">
-          <span aria-hidden="true">{getCategoryIcon(recipe.category)}</span>
+          <Icon name={getCategoryIcon(recipe.category)} size={20} />
           {getCategoryLabel(recipe.category)}
         </span>
         {#if recipe.cookTime}
@@ -135,8 +135,9 @@
   }
 
   .placeholder-icon {
-    font-size: 3rem;
-    opacity: 0.85;
+    display: inline-flex;
+    color: var(--color-primary);
+    opacity: 0.75;
   }
 
   .card-content {
@@ -218,8 +219,9 @@
       border-radius: var(--border-radius-lg) 0 0 var(--border-radius-lg);
     }
 
-    .card:not(.compact) .placeholder-icon {
-      font-size: 2.25rem;
+    .card:not(.compact) .placeholder-icon :global(.icon) {
+      width: 40px;
+      height: 40px;
     }
 
     .card:not(.compact) .card-content {
