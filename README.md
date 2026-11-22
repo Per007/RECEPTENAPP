@@ -51,7 +51,8 @@ npm run deploy
 
 De app kan echte recepten zoeken op een lijstje receptsites en ze importeren. Ze krijgen
 een "AI"-label en een link naar de bron. Aanzetten per apparaat: Instellingen → Recepten
-zoeken met AI. De bronnenlijst pas je daar ook aan.
+zoeken met AI. De bronnenlijst pas je daar ook aan. Niet elke site werkt: AH (ah.nl) en
+Smulweb blokkeren het ophalen van hun pagina's.
 
 De server heeft daarvoor een GreenPT-sleutel nodig (aanmaken op
 <https://account.greenpt.ai/api/keys>). De sleutel staat nooit in de app of in git:

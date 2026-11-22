@@ -34,7 +34,7 @@ async function call(key: string, path: string, body: unknown, fetchFn: FetchFn):
 
 /** Zoekt op het web via GreenPT. Geeft de resultaten in de volgorde van GreenPT. */
 export async function webSearch(key: string, query: string, fetchFn: FetchFn): Promise<WebResult[]> {
-	const data = (await call(key, '/tools/websearch', { query, count: 3, language: 'nl' }, fetchFn)) as {
+	const data = (await call(key, '/tools/websearch', { query, count: 10, language: 'nl' }, fetchFn)) as {
 		results?: unknown;
 	};
 	if (!Array.isArray(data?.results)) return [];
@@ -49,7 +49,7 @@ const PROMPT = `Je krijgt de tekst van een receptpagina. Neem het recept LETTERL
 vertaal niets en vul niets aan. Antwoord met alleen JSON in deze vorm:
 {"title": string, "category": een van [${CATEGORY_LIST}], "ingredients": string[],
  "steps": string[], "servings": number|null, "cookTimeMinutes": number|null}
-Staat er geen recept in de tekst, antwoord dan met {"title": null}.`;
+Staat er geen recept in de tekst, of is het een overzicht van meerdere recepten, antwoord dan met {"title": null}.`;
 
 /** Haalt het eerste {...}-blok uit een antwoord en leest het als JSON. */
 export function parseJsonObject(text: string): Record<string, unknown> | null {

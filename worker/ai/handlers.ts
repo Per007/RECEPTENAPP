@@ -3,11 +3,13 @@ import { CATEGORIES, getCategoryLabel, type RecipeCategory } from '../../src/lib
 import type { AiCriteria, AiRecipeResponse, AiSearchResult } from '../../src/lib/api/types';
 import { fail, json } from '../http';
 import type { Env } from '../index';
-import { chatExtract, GreenptError, webSearch, type FetchFn } from './greenpt';
+import { chatExtract, GreenptError, webSearch, type FetchFn, type WebResult } from './greenpt';
 import { extractRecipe, pageText } from './jsonld';
 import { hostAllowed, parseSources } from './sources';
 
 const MAX_RESULTS = 10;
+/** Per bron hooguit zoveel resultaten, zodat één site de lijst niet vult. */
+const MAX_PER_SOURCE = 4;
 const MAX_PAGE_BYTES = 2_000_000;
 const MAX_CONTENT_CHARS = 8_000;
 const MAX_TEXT = 300;
@@ -53,7 +55,8 @@ export function buildQuery(criteria: AiCriteria, source: string): string {
 	if (criteria.wishes) parts.push(criteria.wishes);
 	if (criteria.maxCookTime) parts.push(`max ${criteria.maxCookTime} minuten`);
 	if (criteria.servings) parts.push(`${criteria.servings} personen`);
-	parts.push('recept', `site:${source}`);
+	// GreenPT negeert "site:", dus de sitenaam gaat als gewoon zoekwoord mee; daarna filteren we op host.
+	parts.push('recept', source);
 	return parts.join(' ');
 }
 
@@ -79,18 +82,26 @@ export async function aiSearch(request: Request, env: Env, fetchFn: FetchFn = fe
 	}
 
 	// Om en om per bron, zodat één site de lijst niet vult.
-	const perSource = settled.map((s) => (s.status === 'fulfilled' ? s.value : []));
-	const results: AiSearchResult[] = [];
+	// Alleen resultaten van de eigen bron (zoeken op de naam geeft ook andere sites), zonder dubbelen.
 	const seen = new Set<string>();
-	for (let i = 0; results.length < MAX_RESULTS && perSource.some((list) => i < list.length); i++) {
-		for (const list of perSource) {
-			const hit = list[i];
-			if (!hit || results.length >= MAX_RESULTS) continue;
-			const source = hostAllowed(hit.link, sources);
+	const perSource = settled.map((s, index) => {
+		const kept: { hit: WebResult; url: string }[] = [];
+		for (const hit of s.status === 'fulfilled' ? s.value : []) {
 			const url = hit.link.split('#')[0];
-			if (!source || seen.has(url)) continue;
-			seen.add(url);
-			const result: AiSearchResult = { title: hit.title.trim(), url, snippet: hit.snippet.trim(), source };
+			if (hostAllowed(url, [sources[index]]) && !seen.has(url) && kept.length < MAX_PER_SOURCE) {
+				seen.add(url);
+				kept.push({ hit, url });
+			}
+		}
+		return kept;
+	});
+	const results: AiSearchResult[] = [];
+	for (let i = 0; results.length < MAX_RESULTS && perSource.some((list) => i < list.length); i++) {
+		for (const [index, list] of perSource.entries()) {
+			const item = list[i];
+			if (!item || results.length >= MAX_RESULTS) continue;
+			const { hit, url } = item;
+			const result: AiSearchResult = { title: hit.title.trim(), url, snippet: hit.snippet.trim(), source: sources[index] };
 			if (hit.relevant_content) result.content = hit.relevant_content.slice(0, MAX_CONTENT_CHARS);
 			results.push(result);
 		}
@@ -162,7 +173,8 @@ export async function aiRecipe(request: Request, env: Env, fetchFn: FetchFn = fe
 	const pageContent = html ? pageText(html) : '';
 	const given = typeof body.content === 'string' ? body.content.trim().slice(0, MAX_CONTENT_CHARS) : '';
 	const content = pageContent.length > 200 ? pageContent : given;
-	if (!content) return fail(422, 'no_recipe_found');
+	// Pagina niet op te halen (de site blokkeert ons) en geen tekst van GreenPT: daar is niets aan te doen.
+	if (!content) return fail(422, html ? 'no_recipe_found' : 'page_unavailable');
 	try {
 		const recipe = await chatExtract(key, content, url, fallbackCategory, fetchFn);
 		if (!recipe) return fail(422, 'no_recipe_found');

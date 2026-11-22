@@ -37,7 +37,7 @@
     event.preventDefault();
     const domain = normalizeDomain(newSource);
     if (!domain) {
-      sourceError = "Dat is geen geldige site. Typ bijvoorbeeld smulweb.nl.";
+      sourceError = "Dat is geen geldige site. Typ bijvoorbeeld okokorecepten.nl.";
       return;
     }
     if ($settings.aiSources.includes(domain)) {
@@ -266,7 +266,7 @@
         <input
           type="text"
           bind:value={newSource}
-          placeholder="bijv. smulweb.nl"
+          placeholder="bijv. okokorecepten.nl"
           aria-label="Nieuwe bron"
           autocomplete="off"
           autocapitalize="off"

@@ -84,6 +84,9 @@ export function mapCategory(words: string[], fallback?: RecipeCategory): RecipeC
 	return fallback ?? 'hoofdgerecht';
 }
 
+/** Overzichtspagina's ("Recepten in 60+ minuten", "15 x pasta") doen zich soms voor als één recept. */
+const OVERVIEW_TITLE = /\brecepten\b|^\d+\s*x\s/i;
+
 type Json = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -151,7 +154,7 @@ export function extractRecipe(html: string, url: string, fallbackCategory?: Reci
 			.filter((i): i is string => typeof i === 'string')
 			.map(cleanText)
 			.filter(Boolean);
-		if (!title || ingredients.length === 0) continue;
+		if (!title || ingredients.length === 0 || OVERVIEW_TITLE.test(title)) continue;
 
 		const prepAndCook = (parseIsoDuration(node.prepTime) ?? 0) + (parseIsoDuration(node.cookTime) ?? 0);
 		const cookTime = parseIsoDuration(node.totalTime) ?? (prepAndCook > 0 ? prepAndCook : undefined);

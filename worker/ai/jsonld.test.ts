@@ -120,6 +120,14 @@ describe('extractRecipe', () => {
 		expect(recipe?.servings).toBeUndefined();
 	});
 
+	it("slaat overzichtspagina's over die zich als recept voordoen", () => {
+		const overview = (name: string) =>
+			extractRecipe(page({ '@type': 'Recipe', name, recipeIngredient: ['ui'], recipeInstructions: 'Bak.' }), url);
+		expect(overview('Recepten in 60+ minuten')).toBeNull();
+		expect(overview('15 x pasta')).toBeNull();
+		expect(overview('Pasta met 3 x kaas')?.title).toBe('Pasta met 3 x kaas');
+	});
+
 	it('geeft null zonder recept of zonder ingrediënten', () => {
 		expect(extractRecipe('<html>niets</html>', url)).toBeNull();
 		expect(extractRecipe(page({ '@type': 'Recipe', name: 'Leeg' }), url)).toBeNull();

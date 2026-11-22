@@ -45,12 +45,15 @@ export interface RecipeListResponse {
 
 // --- Recepten zoeken met AI (GreenPT) ---
 
+// Sites die de pagina laten ophalen en receptgegevens (schema.org) meesturen.
+// AH (ah.nl) en Smulweb blokkeren het ophalen en staan er daarom niet in.
 export const DEFAULT_AI_SOURCES = [
-	'ah.nl',
 	'leukerecepten.nl',
 	'24kitchen.nl',
 	'jumbo.com',
-	'smulweb.nl'
+	'lekkerensimpel.com',
+	'uitpaulineskeuken.nl',
+	'eefkooktzo.nl'
 ];
 export const MAX_AI_SOURCES = 10;
 

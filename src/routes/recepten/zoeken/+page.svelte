@@ -48,7 +48,9 @@
         case "rate_limited":
           return "Er is net veel gezocht. Wacht een minuutje en probeer het opnieuw.";
         case "no_recipe_found":
-          return "Op deze pagina kon geen recept gevonden worden. Probeer een ander resultaat.";
+          return "Op deze pagina staat geen los recept (het is bijvoorbeeld een overzicht van meerdere recepten). Probeer een ander resultaat.";
+        case "page_unavailable":
+          return "Deze site laat de app de pagina niet ophalen. Open het recept via de site zelf, of kies een ander resultaat.";
         case "source_not_allowed":
           return "Deze site staat niet (meer) op je bronnenlijst.";
         case "invalid_request":

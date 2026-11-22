@@ -58,7 +58,7 @@ describe('voorwaarden en zoekvraag', () => {
 
 	it('bouwt een zoekvraag per bron', () => {
 		expect(buildQuery({ ingredients: 'courgette, feta', category: 'hoofdgerecht', maxCookTime: 30, servings: 4, wishes: 'vegetarisch' }, 'ah.nl')).toBe(
-			'hoofdgerecht courgette, feta vegetarisch max 30 minuten 4 personen recept site:ah.nl'
+			'hoofdgerecht courgette, feta vegetarisch max 30 minuten 4 personen recept ah.nl'
 		);
 	});
 });
@@ -79,12 +79,13 @@ describe('zoeken', () => {
 	it('zoekt per bron en houdt alleen resultaten van de bronnenlijst, zonder dubbelen', async () => {
 		const fetchFn = fakeFetch((_url, init) => {
 			const { query } = JSON.parse(String(init?.body)) as { query: string };
-			if (query.endsWith('site:ah.nl')) {
+			if (query.endsWith('recept ah.nl')) {
 				return jsonResponse({
 					results: [
 						{ title: 'Pasta AH', link: 'https://www.ah.nl/allerhande/recept/1', snippet: 'lekker', relevant_content: 'tekst' },
 						{ title: 'Pasta AH dubbel', link: 'https://www.ah.nl/allerhande/recept/1#top', snippet: '' },
-						{ title: 'Elders', link: 'https://evilah.nl/recept', snippet: '' }
+						{ title: 'Elders', link: 'https://evilah.nl/recept', snippet: '' },
+						{ title: 'Andere bron', link: 'https://www.jumbo.com/recepten/9', snippet: '' }
 					]
 				});
 			}
@@ -103,16 +104,20 @@ describe('zoeken', () => {
 		expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-key');
 	});
 
-	it('geeft maximaal 10 resultaten', async () => {
-		const many = Array.from({ length: 8 }, (_, i) => ({ title: `R${i}`, link: `https://ah.nl/r/${i}`, snippet: '' }));
-		const manyJumbo = many.map((r, i) => ({ ...r, link: `https://jumbo.com/r/${i}` }));
-		const fetchFn = fakeFetch((_url, init) =>
-			jsonResponse({ results: String(init?.body).includes('site:ah.nl') ? many : manyJumbo })
-		);
-		const { results } = (await (await aiSearch(post({ criteria: { ingredients: 'x' }, sources }), env, fetchFn)).json()) as {
-			results: unknown[];
+	it('hooguit 4 per bron en 10 in totaal, om en om per bron', async () => {
+		const three = ['ah.nl', 'jumbo.com', 'smulweb.nl'];
+		const fetchFn = fakeFetch((_url, init) => {
+			const source = three.find((s) => String(init?.body).includes(`recept ${s}`))!;
+			return jsonResponse({
+				results: Array.from({ length: 8 }, (_, i) => ({ title: `R${i}`, link: `https://${source}/r/${i}`, snippet: '' }))
+			});
+		});
+		const { results } = (await (await aiSearch(post({ criteria: { ingredients: 'x' }, sources: three }), env, fetchFn)).json()) as {
+			results: { source: string }[];
 		};
 		expect(results).toHaveLength(10);
+		expect(results.slice(0, 3).map((r) => r.source)).toEqual(three);
+		expect(results.filter((r) => r.source === 'ah.nl')).toHaveLength(4);
 	});
 
 	it('GreenPT-fout bij alle bronnen: 502', async () => {
@@ -215,7 +220,9 @@ describe('recept ophalen', () => {
 				: new Response('geblokkeerd', { status: 403 })
 		);
 		expect((await aiRecipe(post({ url: 'https://ah.nl/r', sources, content: 'iets' }), env, fetchFn)).status).toBe(422);
-		expect((await aiRecipe(post({ url: 'https://ah.nl/r', sources }), env, fetchFn)).status).toBe(422);
+		const blocked = await aiRecipe(post({ url: 'https://ah.nl/r', sources }), env, fetchFn);
+		expect(blocked.status).toBe(422);
+		expect(await blocked.json()).toEqual({ error: 'page_unavailable' });
 	});
 
 	it('zonder sleutel: niet beschikbaar', async () => {
