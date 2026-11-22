@@ -1,6 +1,10 @@
 import { getBookCode } from '$lib/stores/book';
 import {
 	CODE_HEADER,
+	type AiCriteria,
+	type AiRecipeRequest,
+	type AiRecipeResponse,
+	type AiSearchResult,
 	type NewBookResponse,
 	type RecipeInput,
 	type RecipeListResponse,
@@ -148,4 +152,30 @@ export async function uploadPhoto(
 export async function downloadPhoto(photoId: string): Promise<string> {
 	const response = await request(`/api/photos/${photoId}`, { code: null });
 	return bytesToDataUrl(new Uint8Array(await response.arrayBuffer()));
+}
+
+// --- Recepten zoeken met AI (GreenPT) ---
+
+/** Heeft de server een GreenPT-sleutel? */
+export async function aiStatus(): Promise<boolean> {
+	const response = await request('/api/ai/status');
+	return ((await response.json()) as { available: boolean }).available;
+}
+
+export async function aiSearch(criteria: AiCriteria, sources: string[]): Promise<AiSearchResult[]> {
+	const response = await request('/api/ai/search', {
+		method: 'POST',
+		body: JSON.stringify({ criteria, sources }),
+		contentType: 'application/json'
+	});
+	return ((await response.json()) as { results: AiSearchResult[] }).results;
+}
+
+export async function aiRecipe(input: AiRecipeRequest): Promise<AiRecipeResponse> {
+	const response = await request('/api/ai/recipe', {
+		method: 'POST',
+		body: JSON.stringify(input),
+		contentType: 'application/json'
+	});
+	return (await response.json()) as AiRecipeResponse;
 }

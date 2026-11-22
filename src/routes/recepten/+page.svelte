@@ -13,6 +13,7 @@
   import CategoryFilter from "$lib/components/CategoryFilter.svelte";
   import Button from "$lib/components/Button.svelte";
   import Icon from "$lib/components/Icon.svelte";
+  import { settings } from "$lib/stores/settings";
 
   const total = $derived($categoryCount["all"] ?? 0);
   const isFiltered = $derived(!!$searchQuery || $selectedCategory !== "all");
@@ -46,10 +47,18 @@
         <p class="subtitle">{recepten(total)} in uw receptenboek</p>
       {/if}
     </div>
-    <a href="{base}/recepten/nieuw" class="btn btn-primary new-btn">
-      <Icon name="plus" size={22} strokeWidth={2.5} />
-      Nieuw recept
-    </a>
+    <div class="header-actions">
+      {#if $settings.aiSearch}
+        <a href="{base}/recepten/zoeken" class="btn btn-secondary">
+          <Icon name="sparkles" size={22} />
+          Zoek met AI
+        </a>
+      {/if}
+      <a href="{base}/recepten/nieuw" class="btn btn-primary new-btn">
+        <Icon name="plus" size={22} strokeWidth={2.5} />
+        Nieuw recept
+      </a>
+    </div>
   </header>
 
   <section class="finder" aria-label="Zoeken en filteren">
@@ -138,6 +147,12 @@
     justify-content: space-between;
     gap: var(--space-md);
     margin-bottom: var(--space-lg);
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
   }
 
   .page-header h1 {

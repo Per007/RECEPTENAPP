@@ -1,16 +1,8 @@
 // De bronnenlijst: alleen van deze sites zoeken we en halen we pagina's op.
+import { normalizeDomain } from '../../src/lib/api/domain';
 import { MAX_AI_SOURCES } from '../../src/lib/api/types';
 
-const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
-
-/** "https://www.AH.nl/allerhande" → "ah.nl". Geeft null bij iets dat geen domein is. */
-export function normalizeDomain(input: string): string | null {
-	let value = input.trim().toLowerCase();
-	if (!value) return null;
-	value = value.replace(/^[a-z]+:\/\//, '').split(/[/?#]/)[0].replace(/:\d+$/, '');
-	value = value.replace(/^www\./, '');
-	return DOMAIN.test(value) ? value : null;
-}
+export { normalizeDomain };
 
 /** Geeft de bron waar de https-url bij hoort (domein of subdomein), anders null. */
 export function hostAllowed(url: string, sources: string[]): string | null {

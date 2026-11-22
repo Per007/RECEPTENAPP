@@ -41,6 +41,12 @@
             {recipe.cookTime} min
           </span>
         {/if}
+        {#if recipe.origin === "ai"}
+          <span class="meta-item ai-label" title="Automatisch geïmporteerd via GreenPT">
+            <Icon name="sparkles" size={18} />
+            AI
+          </span>
+        {/if}
         {#if recipe.isFavorite}
           <span class="meta-item favorite-label">
             <Icon name="star" size={20} filled />
@@ -243,5 +249,13 @@
     font-size: var(--font-size-base);
     font-family: var(--font-family);
     font-weight: var(--font-weight-bold);
+  }
+
+  .ai-label {
+    color: var(--color-ai);
+    background: var(--color-ai-soft);
+    padding: 0 var(--space-xs);
+    border-radius: 999px;
+    font-weight: 600;
   }
 </style>

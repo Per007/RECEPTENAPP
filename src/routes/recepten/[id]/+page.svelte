@@ -97,6 +97,7 @@
       cookTime: recipe.cookTime,
       notes: recipe.notes,
       sourceUrl: recipe.sourceUrl,
+      origin: recipe.origin,
     };
 
     // Serialize and encode
@@ -180,6 +181,7 @@
         servings: recipe.servings,
         cookTime: recipe.cookTime,
         notes: recipe.notes,
+        origin: recipe.origin === "ai" ? "ai" : undefined,
       });
 
       // Update the local recipes store to reflect the change immediately if needed
@@ -275,6 +277,12 @@
             <span aria-hidden="true">{getCategoryIcon(recipe.category)}</span>
             {getCategoryLabel(recipe.category)}
           </p>
+          {#if recipe.origin === "ai"}
+            <p class="ai-chip" title="Automatisch geïmporteerd via GreenPT">
+              <Icon name="sparkles" size={20} />
+              AI-recept
+            </p>
+          {/if}
           <h1>{recipe.title}</h1>
 
           {#if recipe.servings || recipe.cookTime || recipe.ingredients?.length}
@@ -436,7 +444,7 @@
 
       {#if recipe.sourceUrl}
         <p class="source">
-          Bron:
+          {recipe.origin === "ai" ? "Automatisch geïmporteerd via GreenPT van" : "Bron:"}
           <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
             {sourceHost(recipe.sourceUrl)}
             <Icon name="external" size={18} />
@@ -620,6 +628,18 @@
     border-radius: var(--border-radius-full);
     background: var(--color-primary-soft);
     color: var(--color-primary-dark);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .ai-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-left: var(--space-xs);
+    padding: 4px var(--space-md);
+    border-radius: var(--border-radius-full);
+    background: var(--color-ai-soft);
+    color: var(--color-ai);
     font-weight: var(--font-weight-bold);
   }
 

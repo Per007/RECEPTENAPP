@@ -31,6 +31,9 @@
   /* Status */
   --color-favorite: #B04A0C;
   --color-favorite-soft: #FBEBDD;
+  /* Automatisch geïmporteerde (AI-)recepten */
+  --color-ai: #5B45A8;
+  --color-ai-soft: #ECE8F7;
   --color-error: #B42318;
   --color-error-soft: #FDECEA;
   --color-success: #2C6E49;
@@ -158,6 +161,8 @@
     --color-border-focus: #86CDA2;
     --color-favorite: #F5A266;
     --color-favorite-soft: #3A2A1E;
+    --color-ai: #BBA9F2;
+    --color-ai-soft: #2C2540;
     --color-error: #F59C92;
     --color-error-soft: #3B2220;
     --bg-image: none;
@@ -185,6 +190,8 @@
   --color-border-focus: #86CDA2;
   --color-favorite: #F5A266;
   --color-favorite-soft: #3A2A1E;
+  --color-ai: #BBA9F2;
+  --color-ai-soft: #2C2540;
   --color-error: #F59C92;
   --color-error-soft: #3B2220;
   --bg-image: none;

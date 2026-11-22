@@ -16,6 +16,48 @@
   import { settings } from "$lib/stores/settings";
   import Button from "$lib/components/Button.svelte";
   import { version } from "../../../package.json";
+  import { aiStatus } from "$lib/api/client";
+  import { normalizeDomain } from "$lib/api/domain";
+  import { DEFAULT_AI_SOURCES, MAX_AI_SOURCES } from "$lib/api/types";
+
+  // --- Recepten zoeken met AI ---
+  let aiAvailable = $state<boolean | null>(null);
+  let newSource = $state("");
+  let sourceError = $state("");
+
+  $effect(() => {
+    if ($settings.aiSearch && aiAvailable === null) {
+      aiStatus()
+        .then((available) => (aiAvailable = available))
+        .catch(() => {}); // Offline: geen melding, het zoekscherm meldt het zelf.
+    }
+  });
+
+  function addSource(event: SubmitEvent) {
+    event.preventDefault();
+    const domain = normalizeDomain(newSource);
+    if (!domain) {
+      sourceError = "Dat is geen geldige site. Typ bijvoorbeeld smulweb.nl.";
+      return;
+    }
+    if ($settings.aiSources.includes(domain)) {
+      sourceError = `${domain} staat al in de lijst.`;
+      return;
+    }
+    if ($settings.aiSources.length >= MAX_AI_SOURCES) return;
+    settings.setAiSources([...$settings.aiSources, domain]);
+    newSource = "";
+    sourceError = "";
+  }
+
+  function removeSource(source: string) {
+    settings.setAiSources($settings.aiSources.filter((s) => s !== source));
+  }
+
+  function resetSources() {
+    settings.setAiSources(DEFAULT_AI_SOURCES);
+    sourceError = "";
+  }
 
   let fileInput: HTMLInputElement;
   let isExporting = $state(false);
@@ -172,6 +214,78 @@
         <span class="slider"></span>
       </label>
     </div>
+  </section>
+
+  <section class="section">
+    <h2>✨ Recepten zoeken met AI</h2>
+    <p class="section-description">
+      Zoek echte recepten op je favoriete receptsites aan de hand van een paar
+      voorwaarden, en importeer ze met één klik. Geïmporteerde recepten krijgen
+      een AI-label en een link naar de bron. Het zoeken gebeurt via GreenPT.
+    </p>
+    <div class="theme-toggle-wrapper">
+      <span class="theme-label" id="ai-label">Recepten zoeken met AI</span>
+      <label class="switch">
+        <input
+          type="checkbox"
+          checked={$settings.aiSearch}
+          onchange={settings.toggleAiSearch}
+          aria-labelledby="ai-label"
+        />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    {#if $settings.aiSearch}
+      {#if aiAvailable === false}
+        <p class="ai-warning" role="status">
+          AI-zoeken is op de server nog niet ingesteld (de GreenPT-sleutel
+          ontbreekt). Zie "Recepten zoeken met AI" in de README.
+        </p>
+      {/if}
+
+      <h3 class="sources-heading">Bronnen</h3>
+      <p class="section-description">
+        Alleen op deze sites wordt gezocht (maximaal {MAX_AI_SOURCES}).
+      </p>
+      <ul class="source-list">
+        {#each $settings.aiSources as source (source)}
+          <li>
+            <span>{source}</span>
+            <button
+              type="button"
+              class="source-remove"
+              aria-label="Verwijder {source}"
+              onclick={() => removeSource(source)}
+              disabled={$settings.aiSources.length <= 1}>✕</button
+            >
+          </li>
+        {/each}
+      </ul>
+      <form class="source-add" onsubmit={addSource}>
+        <input
+          type="text"
+          bind:value={newSource}
+          placeholder="bijv. smulweb.nl"
+          aria-label="Nieuwe bron"
+          autocomplete="off"
+          autocapitalize="off"
+        />
+        <Button
+          type="submit"
+          variant="secondary"
+          size="sm"
+          disabled={$settings.aiSources.length >= MAX_AI_SOURCES}
+          >Toevoegen</Button
+        >
+      </form>
+      {#if sourceError}
+        <p class="source-error" role="alert">{sourceError}</p>
+      {/if}
+      <button type="button" class="link-button" onclick={resetSources}
+        >Standaardlijst terugzetten</button
+      >
+    {/if}
   </section>
 
   <section class="section">
@@ -489,6 +603,91 @@
 
   input:checked + .slider:before {
     transform: translateX(26px);
+  }
+
+  .ai-warning {
+    margin: var(--space-md) 0;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-ai-soft);
+    border-left: 4px solid var(--color-ai);
+    border-radius: var(--border-radius-sm);
+  }
+
+  .sources-heading {
+    margin: var(--space-lg) 0 var(--space-xs);
+    font-size: var(--font-size-base);
+  }
+
+  .source-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-sm);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .source-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 4px 4px 4px var(--space-sm);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+  }
+
+  .source-remove {
+    border: none;
+    background: none;
+    color: var(--color-text-muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .source-remove:hover:not(:disabled) {
+    background: var(--color-bg-hover);
+    color: var(--color-error);
+  }
+
+  .source-remove:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .source-add {
+    display: flex;
+    gap: var(--space-xs);
+    align-items: center;
+  }
+
+  .source-add input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-bg-card);
+    color: var(--color-text);
+    font-size: var(--font-size-base);
+  }
+
+  .source-error {
+    color: var(--color-error);
+    margin: var(--space-xs) 0 0;
+  }
+
+  .link-button {
+    margin-top: var(--space-sm);
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--color-primary);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: var(--font-size-sm);
   }
 
   @media (max-width: 700px) {
