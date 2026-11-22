@@ -263,6 +263,23 @@ li {
 }
 
 /* ============ HULPKLASSEN ============ */
+/* Kop of regel met een lijn-icoon ervoor */
+.title-with-icon {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.loading .title-with-icon,
+.busy.title-with-icon {
+    justify-content: center;
+}
+
+.title-with-icon > svg {
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;

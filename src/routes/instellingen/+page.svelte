@@ -15,6 +15,8 @@
   import { theme } from "$lib/stores/theme";
   import { settings } from "$lib/stores/settings";
   import Button from "$lib/components/Button.svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import Spinner from "$lib/components/Spinner.svelte";
   import { version } from "../../../package.json";
   import { aiStatus } from "$lib/api/client";
   import { normalizeDomain } from "$lib/api/domain";
@@ -69,7 +71,7 @@
   const WIPE_WARNING =
     "Hiermee verwijder je alle recepten uit het receptenboek, op alle gekoppelde apparaten. Dit kan niet ongedaan worden gemaakt.";
   const NO_CONNECTION =
-    "✕ Dat is niet gelukt. Controleer de internetverbinding en probeer het opnieuw.";
+    "Dat is niet gelukt. Controleer de internetverbinding en probeer het opnieuw.";
 
   // De link in de QR-code opent de app op het andere apparaat en koppelt het meteen.
   const linkUrl = $derived(
@@ -93,10 +95,10 @@
 
     try {
       await exportRecipes();
-      statusMessage = `✓ ${$recipes.length} recept(en) geëxporteerd`;
+      statusMessage = `${$recipes.length} recept(en) geëxporteerd`;
       statusType = "success";
     } catch (error) {
-      statusMessage = "✕ Fout bij exporteren";
+      statusMessage = "Fout bij exporteren";
       statusType = "error";
       console.error(error);
     } finally {
@@ -123,12 +125,12 @@
 
     try {
       const count = await importRecipes(file, importMode);
-      statusMessage = `✓ ${count} recept(en) geïmporteerd`;
+      statusMessage = `${count} recept(en) geïmporteerd`;
       statusType = "success";
     } catch (error) {
       statusMessage =
         error instanceof ImportError
-          ? `✕ ${error.message}`
+          ? error.message
           : NO_CONNECTION;
       statusType = "error";
       console.error(error);
@@ -143,7 +145,7 @@
 
     try {
       await deleteAllRecipes();
-      statusMessage = "✓ Alle recepten verwijderd";
+      statusMessage = "Alle recepten verwijderd";
       statusType = "success";
     } catch (error) {
       statusMessage = NO_CONNECTION;
@@ -159,18 +161,19 @@
 
 <div class="page container">
   <header class="page-header">
-    <h1>⚙️ Instellingen</h1>
+    <h1 class="title-with-icon"><Icon name="sliders" size={30} /> Instellingen</h1>
   </header>
 
   {#if statusMessage}
     <div class="status-message {statusType}" role="status" aria-live="polite">
-      {statusMessage}
+      <Icon name={statusType === "error" ? "alert" : "check"} size={22} />
+      <span>{statusMessage}</span>
     </div>
   {/if}
 
   {#if $bookCode}
     <section class="section">
-      <h2>📱 Ander apparaat koppelen</h2>
+      <h2 class="title-with-icon"><Icon name="smartphone" size={24} /> Ander apparaat koppelen</h2>
       <p class="section-description">
         Typ deze code in op het andere apparaat, of scan de QR-code met de
         camera.
@@ -186,7 +189,7 @@
   {/if}
 
   <section class="section">
-    <h2>🎨 Uiterlijk & Functionaliteit</h2>
+    <h2 class="title-with-icon"><Icon name="palette" size={24} /> Uiterlijk & Functionaliteit</h2>
     <div class="theme-toggle-wrapper">
       <span class="theme-label" id="theme-label">Donkere modus</span>
       <label class="switch">
@@ -217,7 +220,7 @@
   </section>
 
   <section class="section">
-    <h2>✨ Recepten zoeken met AI</h2>
+    <h2 class="title-with-icon ai-title"><Icon name="sparkles" size={24} /> Recepten zoeken met AI</h2>
     <p class="section-description">
       Zoek echte recepten op je favoriete receptsites aan de hand van een paar
       voorwaarden, en importeer ze met één klik. Geïmporteerde recepten krijgen
@@ -257,7 +260,7 @@
               class="source-remove"
               aria-label="Verwijder {source}"
               onclick={() => removeSource(source)}
-              disabled={$settings.aiSources.length <= 1}>✕</button
+              disabled={$settings.aiSources.length <= 1}><Icon name="x" size={18} /></button
             >
           </li>
         {/each}
@@ -289,13 +292,13 @@
   </section>
 
   <section class="section">
-    <h2>📤 Gegevens Exporteren</h2>
+    <h2 class="title-with-icon"><Icon name="download" size={24} /> Gegevens Exporteren</h2>
     <p class="section-description">
       Download al uw recepten als een bestand om te bewaren als reservekopie.
     </p>
 
     <div class="info-box">
-      <span class="icon">ℹ️</span>
+      <span class="icon"><Icon name="info" size={22} /></span>
       <p>
         Uw recepten staan in uw receptenboek op internet en zijn op elk
         gekoppeld apparaat te zien. Een backup-bestand is een extra
@@ -307,14 +310,16 @@
       onclick={handleExport}
       disabled={isExporting || $recipes.length === 0}
     >
-      {isExporting
-        ? "⏳ Exporteren..."
-        : `📥 Download backup (${$recipes.length} recepten)`}
+      {#if isExporting}
+        <Spinner /> Exporteren…
+      {:else}
+        <Icon name="download" size={22} /> Download backup ({$recipes.length} recepten)
+      {/if}
     </Button>
   </section>
 
   <section class="section">
-    <h2>📥 Gegevens Importeren</h2>
+    <h2 class="title-with-icon"><Icon name="upload" size={24} /> Gegevens Importeren</h2>
     <p class="section-description">
       Laad recepten vanuit een eerder geëxporteerd bestand. Ze verschijnen op
       alle gekoppelde apparaten. Hiervoor is internet nodig.
@@ -360,40 +365,42 @@
     />
 
     <Button variant="secondary" onclick={triggerImport} disabled={isImporting}>
-      {isImporting ? "⏳ Importeren..." : "📂 Selecteer bestand"}
+      {#if isImporting}<Spinner /> Importeren…{:else}<Icon name="folder" size={22} /> Selecteer bestand{/if}
     </Button>
   </section>
 
   <section class="section danger-zone">
-    <h2>⚠️ Gevarenzone</h2>
+    <h2 class="title-with-icon danger-title"><Icon name="alert" size={24} /> Gevarenzone</h2>
     <p class="section-description">
       Verwijder alle recepten uit het receptenboek, op alle gekoppelde
       apparaten. Dit kan niet ongedaan worden gemaakt!
     </p>
     <Button variant="danger" onclick={handleClearData}>
-      🗑️ Alle recepten verwijderen
+      <Icon name="trash" size={22} />
+      Alle recepten verwijderen
     </Button>
 
     <p class="section-description unlink-description">
       Of ontkoppel alleen dit apparaat. De recepten blijven dan bewaard.
     </p>
     <Button variant="secondary" onclick={handleUnlink}>
-      🔌 Dit apparaat ontkoppelen
+      <Icon name="unlink" size={22} />
+      Dit apparaat ontkoppelen
     </Button>
   </section>
 
   <section class="section">
-    <h2>ℹ️ Over deze app</h2>
+    <h2 class="title-with-icon"><Icon name="info" size={24} /> Over deze app</h2>
     <div class="about-content">
       <p><strong>Mijn Recepten</strong> v{version}</p>
       <p>Een eenvoudige app voor het opslaan en beheren van recepten.</p>
       <ul class="feature-list">
-        <li>✓ Recepten op al uw apparaten</li>
-        <li>✓ Lezen werkt ook zonder internet</li>
-        <li>✓ Foto's toevoegen</li>
-        <li>✓ Zoeken op ingrediënten</li>
-        <li>✓ Gegevens exporteren/importeren</li>
-        <li>✓ Grote knoppen en tekst</li>
+        <li><Icon name="check" size={20} /> Recepten op al uw apparaten</li>
+        <li><Icon name="check" size={20} /> Lezen werkt ook zonder internet</li>
+        <li><Icon name="check" size={20} /> Foto's toevoegen</li>
+        <li><Icon name="check" size={20} /> Zoeken op ingrediënten</li>
+        <li><Icon name="check" size={20} /> Gegevens exporteren/importeren</li>
+        <li><Icon name="check" size={20} /> Grote knoppen en tekst</li>
       </ul>
     </div>
   </section>
@@ -410,6 +417,9 @@
   }
 
   .status-message {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
     padding: var(--space-md);
     border-radius: var(--border-radius-md);
     margin-bottom: var(--space-lg);
@@ -417,12 +427,12 @@
   }
 
   .status-message.success {
-    background: #e8f5e9;
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
     color: var(--color-success);
   }
 
   .status-message.error {
-    background: #ffebee;
+    background: var(--color-error-soft);
     color: var(--color-error);
   }
 
@@ -540,6 +550,9 @@
   }
 
   .feature-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
     padding: var(--space-xs) 0;
     color: var(--color-text-secondary);
   }
@@ -712,8 +725,21 @@
   }
 
   .info-box .icon {
-    font-size: 1.25em;
+    display: inline-flex;
     flex-shrink: 0;
+    color: var(--color-primary);
+  }
+
+  .feature-list li :global(svg) {
+    color: var(--color-success);
+  }
+
+  .section h2.ai-title :global(svg) {
+    color: var(--color-ai);
+  }
+
+  .section h2.danger-title :global(svg) {
+    color: var(--color-error);
   }
 
   .info-box p {

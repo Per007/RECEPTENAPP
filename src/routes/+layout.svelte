@@ -122,13 +122,15 @@
 <div class="app" class:has-nav={showNav}>
   {#if isOffline}
     <div class="offline-banner" role="status" aria-live="polite">
-      📴 Geen internet: je kunt lezen, niet wijzigen
+      <Icon name="wifi-off" size={18} />
+      Geen internet: je kunt lezen, niet wijzigen
     </div>
   {/if}
 
   {#if $notice || $error}
     <div class="notice-banner" role="alert">
-      ⚠️ {$notice || $error}
+      <Icon name="alert" size={18} />
+      {$notice || $error}
     </div>
   {/if}
 
@@ -172,6 +174,14 @@
     flex-direction: column;
     min-height: 100vh;
     min-height: 100dvh;
+  }
+
+  .offline-banner,
+  .notice-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
   }
 
   .offline-banner {

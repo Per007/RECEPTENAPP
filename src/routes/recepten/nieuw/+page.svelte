@@ -5,6 +5,8 @@
   import { addRecipe, saveErrorMessage } from "$lib/stores/recipes";
   import Button from "$lib/components/Button.svelte";
   import PhotoCapture from "$lib/components/PhotoCapture.svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import Spinner from "$lib/components/Spinner.svelte";
   import PhotoSearch from "$lib/components/PhotoSearch.svelte";
   import { settings } from "$lib/stores/settings";
   import { MAX_PHOTOS_PER_RECIPE } from "$lib/api/types";
@@ -116,7 +118,8 @@
 
   {#if errorMessage}
     <div class="error-message" role="alert">
-      ⚠️ {errorMessage}
+      <Icon name="alert" size={22} />
+      <span>{errorMessage}</span>
     </div>
   {/if}
 
@@ -129,7 +132,7 @@
     <!-- Step 1: Basic Info & Photos -->
     {#if currentStep === 1}
       <section class="form-section animate-fade-in">
-        <h2>📝 Basisinformatie</h2>
+        <h2 class="title-with-icon"><Icon name="file-text" size={24} /> Basisinformatie</h2>
 
         <div class="form-group">
           <label for="title">Titel *</label>
@@ -173,7 +176,7 @@
                     onclick={() => removePhoto(index)}
                     aria-label="Verwijder foto"
                   >
-                    ✕
+                    <Icon name="x" size={18} />
                   </button>
                 </div>
               {/each}
@@ -198,7 +201,7 @@
     <!-- Step 2: Ingredients & Instructions -->
     {#if currentStep === 2}
       <section class="form-section animate-fade-in">
-        <h2>🥘 Ingrediënten & Bereiding</h2>
+        <h2 class="title-with-icon"><Icon name="pot" size={24} /> Ingrediënten & Bereiding</h2>
 
         <div class="form-group">
           <label for="ingredients">Ingrediënten (optioneel)</label>
@@ -228,7 +231,7 @@
     <!-- Step 3: Details -->
     {#if currentStep === 3}
       <section class="form-section animate-fade-in">
-        <h2>⏱️ Extra Details</h2>
+        <h2 class="title-with-icon"><Icon name="clock" size={24} /> Extra Details</h2>
 
         <div class="form-row">
           <div class="form-group">
@@ -268,7 +271,8 @@
     <div class="form-actions">
       {#if currentStep > 1}
         <Button type="button" variant="secondary" onclick={prevStep}>
-          ← Vorige
+          <Icon name="arrow-left" size={20} />
+          Vorige
         </Button>
       {:else}
         <Button type="button" variant="ghost" onclick={() => history.back()}>
@@ -277,10 +281,10 @@
       {/if}
 
       {#if currentStep < totalSteps}
-        <Button type="button" onclick={nextStep}>Volgende →</Button>
+        <Button type="button" onclick={nextStep}>Volgende <Icon name="arrow-right" size={20} /></Button>
       {:else}
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "⏳ Opslaan..." : "✓ Recept Opslaan"}
+          {#if isSubmitting}<Spinner /> Opslaan…{:else}<Icon name="check" size={22} /> Recept Opslaan{/if}
         </Button>
       {/if}
     </div>
@@ -308,7 +312,10 @@
   }
 
   .error-message {
-    background: #ffebee;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    background: var(--color-error-soft);
     color: var(--color-error);
     padding: var(--space-md);
     border-radius: var(--border-radius-md);
@@ -365,6 +372,9 @@
   }
 
   .remove-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     position: absolute;
     top: 4px;
     right: 4px;

@@ -5,6 +5,7 @@
   import { base } from "$app/paths";
   import { page } from "$app/stores";
   import Button from "$lib/components/Button.svelte";
+  import Spinner from "$lib/components/Spinner.svelte";
   import { normalizeCode } from "$lib/api/code";
   import { getBookCode } from "$lib/stores/book";
   import { linkWithCode, linkMessage, LINK_MESSAGES } from "$lib/stores/link";
@@ -65,7 +66,7 @@
       <Button size="lg" variant="secondary" fullWidth onclick={home}>Nee</Button>
     </div>
   {:else}
-    <p class="busy" role="status">⏳ Bezig met koppelen...</p>
+    <p class="busy title-with-icon" role="status"><Spinner size={24} /> Bezig met koppelen…</p>
   {/if}
 </div>
 
@@ -93,6 +94,7 @@
   }
 
   .busy {
+    justify-content: center;
     font-size: var(--font-size-lg);
   }
 </style>

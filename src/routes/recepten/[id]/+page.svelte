@@ -260,7 +260,7 @@
 
       {#if isSharedPreview}
         <div class="shared-banner" role="note">
-          <span class="icon" aria-hidden="true">👋</span>
+          <span class="icon" aria-hidden="true"><Icon name="share" size={26} /></span>
           <div class="text">
             <strong>Gedeeld recept</strong>
             <p>Dit is een voorbeeld. Sla het op om het te bewaren.</p>
@@ -577,8 +577,8 @@
   }
 
   .shared-banner .icon {
-    font-size: 1.75rem;
-    line-height: 1;
+    display: inline-flex;
+    color: var(--color-primary);
   }
 
   .shared-banner p {

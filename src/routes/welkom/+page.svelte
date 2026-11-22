@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from "$lib/components/Icon.svelte";
+  import Spinner from "$lib/components/Spinner.svelte";
   import { goto } from "$app/navigation";
   import { base } from "$app/paths";
   import Button from "$lib/components/Button.svelte";
@@ -45,11 +47,11 @@
 </svelte:head>
 
 <div class="welcome container">
-  <div class="welcome-icon" aria-hidden="true">🍳</div>
+  <div class="welcome-icon" aria-hidden="true"><Icon name="pot" size={44} /></div>
   <h1>Mijn Recepten</h1>
 
   {#if message}
-    <div class="message" role="alert">⚠️ {message}</div>
+    <div class="message" role="alert"><Icon name="alert" size={22} /><span>{message}</span></div>
   {/if}
 
   {#if !showCodeEntry}
@@ -60,7 +62,7 @@
         disabled={isBusy}
         onclick={() => run(startNewBook)}
       >
-        {isBusy ? "⏳ Even geduld..." : "Nieuw receptenboek maken"}
+        {#if isBusy}<Spinner /> Even geduld…{:else}Nieuw receptenboek maken{/if}
       </Button>
       <Button
         size="lg"
@@ -96,7 +98,7 @@
         fullWidth
         disabled={isBusy || !code.trim()}
       >
-        {isBusy ? "⏳ Even geduld..." : "Koppelen"}
+        {#if isBusy}<Spinner /> Even geduld…{:else}Koppelen{/if}
       </Button>
       <Button
         size="lg"
@@ -122,8 +124,14 @@
   }
 
   .welcome-icon {
-    font-size: 4rem;
-    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    border-radius: var(--border-radius-full);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
   }
 
   h1 {
@@ -138,7 +146,10 @@
   }
 
   .message {
-    background: #ffebee;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    background: var(--color-error-soft);
     color: var(--color-error);
     padding: var(--space-md);
     border-radius: var(--border-radius-md);

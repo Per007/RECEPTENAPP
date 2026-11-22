@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
+  import Spinner from "./Spinner.svelte";
   import { resizeImage } from "$lib/utils/image";
 
   interface Props {
@@ -70,10 +72,10 @@
       disabled={isProcessing}
     >
       {#if isProcessing}
-        <span class="loading">⏳</span>
-        <span>Verwerken...</span>
+        <span class="icon"><Spinner size={36} /></span>
+        <span>Verwerken…</span>
       {:else}
-        <span class="icon">📷</span>
+        <span class="icon"><Icon name="camera" size={36} /></span>
         <span>Foto maken</span>
       {/if}
     </button>
@@ -85,10 +87,10 @@
       disabled={isProcessing}
     >
       {#if isProcessing}
-        <span class="loading">⏳</span>
-        <span>Verwerken...</span>
+        <span class="icon"><Spinner size={36} /></span>
+        <span>Verwerken…</span>
       {:else}
-        <span class="icon">🖼️</span>
+        <span class="icon"><Icon name="image" size={36} /></span>
         <span>Kies uit album</span>
       {/if}
     </button>
@@ -154,22 +156,13 @@
     cursor: not-allowed;
   }
 
-  .icon,
-  .loading {
-    font-size: 2.5rem;
+  .icon {
+    display: inline-flex;
+    color: var(--color-primary);
   }
 
-  .loading {
-    animation: spin 1s linear infinite;
-  }
-
-  @keyframes spin {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
+  .capture-btn.secondary .icon {
+    color: inherit;
   }
 
   /* Responsive for very small screens */
@@ -184,9 +177,9 @@
       padding: var(--space-md);
     }
 
-    .icon,
-    .loading {
-      font-size: 1.5rem;
+    .icon :global(svg) {
+      width: 26px;
+      height: 26px;
     }
   }
 </style>

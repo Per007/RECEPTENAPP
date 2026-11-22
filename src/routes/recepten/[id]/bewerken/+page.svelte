@@ -8,6 +8,8 @@
   import { CATEGORIES, type Recipe, type RecipeCategory } from "$lib/db/types";
   import Button from "$lib/components/Button.svelte";
   import PhotoCapture from "$lib/components/PhotoCapture.svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import Spinner from "$lib/components/Spinner.svelte";
   import { settings } from "$lib/stores/settings";
   import PhotoSearch from "$lib/components/PhotoSearch.svelte";
   import { MAX_PHOTOS_PER_RECIPE } from "$lib/api/types";
@@ -132,24 +134,26 @@
 
 <div class="page container">
   {#if isLoading}
-    <div class="loading">
-      <p>⏳ Recept laden...</p>
+    <div class="loading" role="status">
+      <p class="title-with-icon"><Spinner /> Recept laden…</p>
     </div>
   {:else if !recipe}
     <div class="not-found">
       <h1>Recept niet gevonden</h1>
       <Button onclick={() => goto(`${base}/recepten`)}>
-        ← Terug naar recepten
+        <Icon name="arrow-left" size={20} />
+        Terug naar recepten
       </Button>
     </div>
   {:else}
     <header class="page-header">
-      <h1>✏️ Recept bewerken</h1>
+      <h1 class="title-with-icon"><Icon name="edit" size={30} /> Recept bewerken</h1>
     </header>
 
     {#if errorMessage}
       <div class="error-message" role="alert">
-        ⚠️ {errorMessage}
+        <Icon name="alert" size={22} />
+      <span>{errorMessage}</span>
       </div>
     {/if}
 
@@ -160,7 +164,7 @@
       }}
     >
       <section class="form-section">
-        <h2>📝 Basisinformatie</h2>
+        <h2 class="title-with-icon"><Icon name="file-text" size={24} /> Basisinformatie</h2>
 
         <div class="form-group">
           <label for="title">Titel *</label>
@@ -198,7 +202,7 @@
                     onclick={() => removePhoto(index)}
                     aria-label="Verwijder foto"
                   >
-                    ✕
+                    <Icon name="x" size={18} />
                   </button>
                 </div>
               {/each}
@@ -220,7 +224,7 @@
       </section>
 
       <section class="form-section">
-        <h2>🥘 Ingrediënten & Bereiding</h2>
+        <h2 class="title-with-icon"><Icon name="pot" size={24} /> Ingrediënten & Bereiding</h2>
 
         <div class="form-group">
           <label for="ingredients">Ingrediënten (optioneel)</label>
@@ -234,7 +238,7 @@
       </section>
 
       <section class="form-section">
-        <h2>⏱️ Extra Details</h2>
+        <h2 class="title-with-icon"><Icon name="clock" size={24} /> Extra Details</h2>
 
         <div class="form-row">
           <div class="form-group">
@@ -260,7 +264,8 @@
           variant="danger"
           onclick={() => (showDeleteConfirm = true)}
         >
-          🗑️ Verwijderen
+          <Icon name="trash" size={22} />
+          Verwijderen
         </Button>
         <div class="right-actions">
           <Button
@@ -271,7 +276,7 @@
             Annuleren
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "⏳ Opslaan..." : "✓ Wijzigingen Opslaan"}
+            {#if isSubmitting}<Spinner /> Opslaan…{:else}<Icon name="check" size={22} /> Wijzigingen Opslaan{/if}
           </Button>
         </div>
       </div>
@@ -303,7 +308,7 @@
               onclick={handleDelete}
               disabled={isDeleting}
             >
-              {isDeleting ? "⏳ Verwijderen..." : "🗑️ Verwijderen"}
+              {#if isDeleting}<Spinner /> Verwijderen…{:else}<Icon name="trash" size={22} /> Verwijderen{/if}
             </Button>
           </div>
         </div>
@@ -329,7 +334,10 @@
   }
 
   .error-message {
-    background: #ffebee;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    background: var(--color-error-soft);
     color: var(--color-error);
     padding: var(--space-md);
     border-radius: var(--border-radius-md);
@@ -387,6 +395,9 @@
   }
 
   .remove-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     position: absolute;
     top: 4px;
     right: 4px;

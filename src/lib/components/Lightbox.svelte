@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from "./Icon.svelte";
     import { onMount } from "svelte";
     import { fade, scale } from "svelte/transition";
 
@@ -27,7 +28,7 @@
         transition:scale={{ start: 0.9, duration: 200 }}
     >
         <button class="close-btn" onclick={onclose} aria-label="Sluiten">
-            ✕
+            <Icon name="x" size={24} />
         </button>
         <img {src} {alt} />
     </div>
