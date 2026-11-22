@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 
 # Werkbestanden van het bouwproces
 .superpowers/
+
+# Geheime sleutels voor lokaal draaien (wrangler dev)
+.dev.vars

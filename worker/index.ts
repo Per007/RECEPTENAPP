@@ -1,3 +1,4 @@
+import { aiRecipe, aiSearch, aiStatus } from './ai/handlers';
 import { authenticate, createBook } from './books';
 import { fail, json } from './http';
 import { cleanupOrphanPhotos, getPhoto, uploadPhoto } from './photos';
@@ -17,6 +18,10 @@ export interface Env {
 	BOOK_LIMITER?: RateLimit;
 	/** Optioneel: ruimte voor foto's per receptenboek in bytes (voor tests). */
 	MAX_BOOK_PHOTO_BYTES?: string;
+	/** Geheime sleutel voor GreenPT (wrangler secret / .dev.vars). Zonder sleutel staat AI-zoeken uit. */
+	GREENPT_API_KEY?: string;
+	/** Grens voor AI-zoekopdrachten per receptenboek, om de GreenPT-kosten te beperken. */
+	AI_LIMITER?: RateLimit;
 }
 
 const clientKey = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -53,6 +58,15 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 	if (!bookId) return fail(401, 'unknown_code');
 
 	if (pathname === '/api/book' && method === 'GET') return json({ ok: true });
+
+	if (pathname === '/api/ai/status' && method === 'GET') return aiStatus(env);
+	if (method === 'POST' && (pathname === '/api/ai/search' || pathname === '/api/ai/recipe')) {
+		if (env.AI_LIMITER) {
+			const { success } = await env.AI_LIMITER.limit({ key: bookId });
+			if (!success) return fail(429, 'rate_limited');
+		}
+		return pathname === '/api/ai/search' ? aiSearch(request, env) : aiRecipe(request, env);
+	}
 	if (pathname === '/api/recipes' && method === 'GET') return listRecipes(env, bookId);
 	if (pathname === '/api/recipes' && method === 'DELETE') return deleteAllRecipes(env, bookId);
 	if (method === 'PUT' && (match = pathname.match(RECIPE_FAVORITE))) {

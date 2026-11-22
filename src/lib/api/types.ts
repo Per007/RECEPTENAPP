@@ -69,6 +69,16 @@ export interface AiSearchResult {
 	snippet: string;
 	/** De bron (domein) van de lijst waar dit resultaat bij hoort. */
 	source: string;
+	/** Tekst van de pagina volgens GreenPT; terugvaloptie als de pagina zelf niet op te halen is. */
+	content?: string;
+}
+
+/** Wat de app stuurt om één gevonden recept op te halen. */
+export interface AiRecipeRequest {
+	url: string;
+	sources: string[];
+	content?: string;
+	category?: RecipeCategory;
 }
 
 /** Een gevonden recept, nog niet bewaard. */

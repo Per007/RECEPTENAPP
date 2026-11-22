@@ -47,6 +47,23 @@ Daarna, bij elke nieuwe versie:
 npm run deploy
 ```
 
+## Recepten zoeken met AI (GreenPT)
+
+De app kan echte recepten zoeken op een lijstje receptsites en ze importeren. Ze krijgen
+een "AI"-label en een link naar de bron. Aanzetten per apparaat: Instellingen → Recepten
+zoeken met AI. De bronnenlijst pas je daar ook aan.
+
+De server heeft daarvoor een GreenPT-sleutel nodig (aanmaken op
+<https://account.greenpt.ai/api/keys>). De sleutel staat nooit in de app of in git:
+
+- **Online:** eenmalig `npx wrangler secret put GREENPT_API_KEY` en de sleutel plakken.
+  Direct actief, opnieuw publiceren is niet nodig.
+- **Lokaal** (`npm run dev:worker`): maak in de projectmap een bestand `.dev.vars` met
+  `GREENPT_API_KEY=jouw-sleutel`. Dit bestand staat in `.gitignore`.
+
+Zonder sleutel meldt Instellingen dat AI-zoeken op de server niet beschikbaar is. Per
+receptenboek mogen er 10 AI-verzoeken per minuut gedaan worden.
+
 ## Code kwijt?
 
 Zolang er nog één gekoppeld apparaat is: Instellingen → Ander apparaat koppelen toont de
