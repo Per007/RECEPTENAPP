@@ -24,7 +24,8 @@
   import Lightbox from "$lib/components/Lightbox.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import { splitSteps } from "$lib/recipe/steps";
-  import { buildShareUrl, readSharedRecipe } from "$lib/recipe/share";
+  import { createShareUrl, readSharedRecipe } from "$lib/recipe/share";
+  import { OfflineError } from "$lib/api/client";
 
   let recipe = $state<Recipe | null>(null);
   let isLoading = $state(true);
@@ -32,6 +33,8 @@
   let isDeleting = $state(false);
   let isSharedPreview = $state(false);
   let isSaving = $state(false);
+  /** Een gedeelde (korte) link kon niet worden geopend omdat er geen verbinding is. */
+  let sharedOffline = $state(false);
   let selectedImage = $state<string | null>(null);
 
   const recipeId = $page.params.id ?? "";
@@ -42,7 +45,10 @@
     try {
       if (recipeId === "shared") {
         // Handle shared recipe link
-        const sharedRecipe = await readSharedRecipe($page.url.searchParams);
+        const sharedRecipe = await readSharedRecipe($page.url.searchParams).catch((error) => {
+          if (error instanceof OfflineError) sharedOffline = true;
+          return null;
+        });
         if (sharedRecipe) {
           recipe = {
             ...sharedRecipe,
@@ -98,8 +104,8 @@
       origin: recipe.origin,
     };
 
-    // Compact en URL-veilig (alleen A-Z a-z 0-9 - _), zodat WhatsApp de link niet afkapt
-    const shareUrl = await buildShareUrl(
+    // Korte link via de server; offline een lange (maar URL-veilige) link
+    const shareUrl = await createShareUrl(
       `${window.location.origin}${base}/recepten/shared`,
       shareObject,
     );
@@ -232,8 +238,13 @@
   {:else if !recipe}
     <div class="not-found container">
       <div class="empty-icon" aria-hidden="true"><Icon name="search" size={40} /></div>
-      <h1>Recept niet gevonden</h1>
-      <p>Dit recept bestaat niet of is verwijderd.</p>
+      {#if sharedOffline}
+        <h1>Geen verbinding</h1>
+        <p>Dit gedeelde recept kan niet worden geladen. Controleer de internetverbinding en open de link opnieuw.</p>
+      {:else}
+        <h1>Recept niet gevonden</h1>
+        <p>Dit recept bestaat niet of is verwijderd.</p>
+      {/if}
       <a href="{base}/recepten" class="btn btn-primary">
         <Icon name="arrow-left" size={22} />
         Terug naar alle recepten

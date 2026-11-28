@@ -1,5 +1,16 @@
-import { describe, it, expect } from 'vitest';
-import { buildShareUrl, readSharedRecipe, type SharedRecipe } from './share';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { buildShareUrl, createShareUrl, readSharedRecipe, type SharedRecipe } from './share';
+import { createShare, getShare, OfflineError } from '$lib/api/client';
+
+vi.mock('$lib/api/client', async (importOriginal) => {
+	const original = await importOriginal<typeof import('$lib/api/client')>();
+	return { ...original, createShare: vi.fn(), getShare: vi.fn() };
+});
+
+beforeEach(() => {
+	vi.mocked(createShare).mockReset();
+	vi.mocked(getShare).mockReset();
+});
 
 const bolognese: SharedRecipe = {
 	title: 'Spaghetti bolognese',
@@ -38,5 +49,37 @@ describe('deellink', () => {
 		expect(await readSharedRecipe(new URLSearchParams('data={"title"'))).toBeNull();
 		expect(await readSharedRecipe(new URLSearchParams({ data: '{"title":"x"}' }))).toBeNull();
 		expect(await readSharedRecipe(new URLSearchParams())).toBeNull();
+	});
+});
+
+describe('korte deellink', () => {
+	it('gebruikt de korte code van de server', async () => {
+		vi.mocked(createShare).mockResolvedValue('Xk3fP9aQ2m');
+		expect(await createShareUrl('https://example.org/recepten/shared', bolognese)).toBe(
+			'https://example.org/recepten/shared?s=Xk3fP9aQ2m'
+		);
+		expect(createShare).toHaveBeenCalledWith(bolognese);
+	});
+
+	it('valt terug op de lange link als de server niet lukt (bijv. offline)', async () => {
+		vi.mocked(createShare).mockRejectedValue(new OfflineError());
+		const url = await createShareUrl('https://example.org/recepten/shared', bolognese);
+		expect(url).toMatch(/\?r=[A-Za-z0-9_-]+$/);
+		expect(await readSharedRecipe(new URL(url).searchParams)).toEqual(bolognese);
+	});
+
+	it('opent een korte link via de server', async () => {
+		vi.mocked(getShare).mockResolvedValue(bolognese);
+		expect(await readSharedRecipe(new URLSearchParams('s=Xk3fP9aQ2m'))).toEqual(bolognese);
+		expect(getShare).toHaveBeenCalledWith('Xk3fP9aQ2m');
+	});
+
+	it('geeft null bij een onbekende korte code, en meldt geen verbinding apart', async () => {
+		vi.mocked(getShare).mockResolvedValue(null);
+		expect(await readSharedRecipe(new URLSearchParams('s=bestaatniet'))).toBeNull();
+		expect(await readSharedRecipe(new URLSearchParams('s=ongeldig!'))).toBeNull();
+
+		vi.mocked(getShare).mockRejectedValue(new OfflineError());
+		await expect(readSharedRecipe(new URLSearchParams('s=Xk3fP9aQ2m'))).rejects.toBeInstanceOf(OfflineError);
 	});
 });

@@ -1,4 +1,5 @@
 import { getBookCode } from '$lib/stores/book';
+import type { SharedRecipe } from '$lib/recipe/share';
 import {
 	CODE_HEADER,
 	type AiCriteria,
@@ -41,6 +42,8 @@ interface RequestOptions {
 	contentType?: string;
 	/** De code die meegaat; null stuurt geen code mee. Standaard de opgeslagen code. */
 	code?: string | null;
+	/** Na zoveel ms geldt de server als niet bereikbaar. Standaard REQUEST_TIMEOUT_MS. */
+	timeoutMs?: number;
 }
 
 async function request(path: string, options: RequestOptions = {}): Promise<Response> {
@@ -56,7 +59,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
 			headers,
 			body: options.body,
 			// Wifi zonder verbinding kan een aanvraag eindeloos laten hangen.
-			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+			signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
 		});
 	} catch {
 		throw new OfflineError();
@@ -118,6 +121,31 @@ export async function setFavorite(id: string, isFavorite: boolean): Promise<Remo
 		contentType: 'application/json'
 	});
 	return (await response.json()) as RemoteRecipe;
+}
+
+/**
+ * Bewaart een recept om te delen; geeft de korte code voor de deellink.
+ * Korte wachttijd: het deelmenu van de telefoon moet snel na de tik openen.
+ */
+export async function createShare(recipe: SharedRecipe): Promise<string> {
+	const response = await request('/api/shares', {
+		method: 'POST',
+		body: JSON.stringify(recipe),
+		contentType: 'application/json',
+		timeoutMs: 4_000
+	});
+	return ((await response.json()) as { id: string }).id;
+}
+
+/** Een gedeeld recept ophalen; null als de code onbekend is. */
+export async function getShare(id: string): Promise<SharedRecipe | null> {
+	try {
+		const response = await request(`/api/shares/${encodeURIComponent(id)}`);
+		return ((await response.json()) as { recipe: SharedRecipe }).recipe;
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 404) return null;
+		throw error;
+	}
 }
 
 export async function removeRecipe(id: string): Promise<void> {

@@ -12,7 +12,9 @@ import {
 	saveRecipe,
 	uploadPhoto,
 	removeAllRecipes,
-	setFavorite
+	setFavorite,
+	createShare,
+	getShare
 } from './client';
 import { setBookCode, clearBookCode } from '$lib/stores/book';
 import type { RecipeInput } from './types';
@@ -190,5 +192,24 @@ describe('api client', () => {
 		const { url, init } = lastCall();
 		expect(url).toBe('/api/ai/photo');
 		expect(JSON.parse(String(init.body))).toEqual({ url: 'https://x.nl/a.jpg', token: 't' });
+	});
+
+	it('bewaart een gedeeld recept met de code en geeft de korte code terug', async () => {
+		fetchMock.mockResolvedValue(reply(200, { id: 'Xk3fP9aQ2m' }));
+		expect(await createShare({ title: 'Soep', category: 'soep' })).toBe('Xk3fP9aQ2m');
+		const { url, init, headers } = lastCall();
+		expect(url).toBe('/api/shares');
+		expect(init.method).toBe('POST');
+		expect(JSON.parse(init.body as string)).toEqual({ title: 'Soep', category: 'soep' });
+		expect(headers.get('X-Receptenboek-Code')).toBe('KOEK4827TAART');
+	});
+
+	it('haalt een gedeeld recept op, of null als de code onbekend is', async () => {
+		fetchMock.mockResolvedValueOnce(reply(200, { recipe: { title: 'Soep', category: 'soep' } }));
+		expect(await getShare('Xk3fP9aQ2m')).toEqual({ title: 'Soep', category: 'soep' });
+		expect(lastCall().url).toBe('/api/shares/Xk3fP9aQ2m');
+
+		fetchMock.mockResolvedValueOnce(reply(404, { error: 'not_found' }));
+		expect(await getShare('bestaatniet')).toBeNull();
 	});
 });

@@ -1,12 +1,14 @@
 // Recepten delen via een link (bijv. WhatsApp).
 //
-// Het recept zit in de link zelf, als gecomprimeerde JSON in base64url. Daardoor
-// bestaat de waarde alleen uit A-Z a-z 0-9 - _ : WhatsApp kapt zo'n link niet af
-// bij spaties of aanhalingstekens, en hij is veel korter dan ruwe JSON.
+// Normaal bewaart de server het recept en bevat de link alleen een korte code:
+// ?s=<10 tekens>. Lukt dat niet (bijv. offline), dan zit het recept in de link
+// zelf, als gecomprimeerde JSON in base64url. Ook dan bestaat de waarde alleen
+// uit A-Z a-z 0-9 - _ , zodat WhatsApp de link niet afkapt.
 //
 // Formaat van ?r=:  'z' + base64url(deflate-raw(JSON))  of, zonder
 // CompressionStream, 'j' + base64url(JSON). Oude links gebruiken ?data=<JSON>.
 import type { Recipe } from '$lib/db/types';
+import { createShare, getShare, OfflineError } from '$lib/api/client';
 
 export type SharedRecipe = Pick<Recipe, 'title' | 'category'> &
 	Partial<
@@ -39,7 +41,16 @@ export async function encodeSharedRecipe(recipe: SharedRecipe): Promise<string> 
 	return 'j' + toBase64Url(json);
 }
 
-/** Volledige deellink, bijv. `https://…/recepten/shared?r=z…`. */
+/** Korte deellink via de server (`?s=…`); offline of bij een fout de lange link (`?r=…`). */
+export async function createShareUrl(pageUrl: string, recipe: SharedRecipe): Promise<string> {
+	try {
+		return `${pageUrl}?s=${await createShare(recipe)}`;
+	} catch {
+		return buildShareUrl(pageUrl, recipe);
+	}
+}
+
+/** Lange deellink met het hele recept erin, bijv. `https://…/recepten/shared?r=z…`. */
 export async function buildShareUrl(pageUrl: string, recipe: SharedRecipe): Promise<string> {
 	return `${pageUrl}?r=${await encodeSharedRecipe(recipe)}`;
 }
@@ -51,8 +62,23 @@ function asSharedRecipe(value: unknown): SharedRecipe | null {
 	return r as unknown as SharedRecipe;
 }
 
-/** Leest het recept uit de query van een deellink; null als de link kapot is. */
+const SHARE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Leest het recept uit de query van een deellink; null als de link kapot of onbekend is.
+ * Gooit OfflineError als een korte link niet kan worden opgehaald.
+ */
 export async function readSharedRecipe(params: URLSearchParams): Promise<SharedRecipe | null> {
+	const s = params.get('s');
+	if (s !== null) {
+		if (!SHARE_ID.test(s)) return null;
+		try {
+			return asSharedRecipe(await getShare(s));
+		} catch (error) {
+			if (error instanceof OfflineError) throw error;
+			return null;
+		}
+	}
 	try {
 		const r = params.get('r');
 		if (r) {

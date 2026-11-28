@@ -3,6 +3,7 @@ import { aiPhoto, aiPhotos } from './ai/photos';
 import { authenticate, createBook } from './books';
 import { fail, json } from './http';
 import { cleanupOrphanPhotos, getPhoto, uploadPhoto } from './photos';
+import { createShare, getShare } from './shares';
 import {
 	deleteAllRecipes,
 	deleteRecipe,
@@ -31,7 +32,8 @@ const ID = '[A-Za-z0-9_-]{1,64}';
 const PHOTO = new RegExp(`^/api/photos/(${ID})$`);
 const RECIPE = new RegExp(`^/api/recipes/(${ID})$`);
 const RECIPE_FAVORITE = new RegExp(`^/api/recipes/(${ID})/favorite$`);
-const RECIPE_PHOTO =new RegExp(`^/api/recipes/(${ID})/photos/(${ID})$`);
+const SHARE = new RegExp(`^/api/shares/(${ID})$`);
+const RECIPE_PHOTO = new RegExp(`^/api/recipes/(${ID})/photos/(${ID})$`);
 
 async function handleApi(request: Request, env: Env): Promise<Response> {
 	const { pathname } = new URL(request.url);
@@ -55,10 +57,14 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 		return createBook(env);
 	}
 
+	// Gedeeld recept openen: zonder code, want de ontvanger heeft misschien geen receptenboek.
+	if (method === 'GET' && (match = pathname.match(SHARE))) return getShare(env, match[1]);
+
 	const bookId = await authenticate(request, env);
 	if (!bookId) return fail(401, 'unknown_code');
 
 	if (pathname === '/api/book' && method === 'GET') return json({ ok: true });
+	if (pathname === '/api/shares' && method === 'POST') return createShare(request, env);
 
 	if (pathname === '/api/ai/status' && method === 'GET') return aiStatus(env);
 	// Een gevonden foto ophalen kost geen AI en is ondertekend; die telt niet mee voor de AI-grens.

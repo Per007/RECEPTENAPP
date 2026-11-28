@@ -23,7 +23,7 @@ const isOptional = (value: unknown, type: 'string' | 'number'): boolean =>
 	value === undefined || value === null || typeof value === type;
 
 /** Controleert de body en houdt alleen bekende velden over. Null bij een ongeldig recept. */
-function parseFields(body: unknown): { fields: StoredFields; createdAt?: string } | null {
+export function parseFields(body: unknown): { fields: StoredFields; createdAt?: string } | null {
 	if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
 	const b = body as Record<string, unknown>;
 
