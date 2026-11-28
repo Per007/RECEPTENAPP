@@ -24,6 +24,7 @@
   import Lightbox from "$lib/components/Lightbox.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import { splitSteps } from "$lib/recipe/steps";
+  import { buildShareUrl, readSharedRecipe } from "$lib/recipe/share";
 
   let recipe = $state<Recipe | null>(null);
   let isLoading = $state(true);
@@ -41,26 +42,18 @@
     try {
       if (recipeId === "shared") {
         // Handle shared recipe link
-        const data = $page.url.searchParams.get("data");
-        if (data) {
-          try {
-            const sharedRecipe = JSON.parse(decodeURIComponent(data));
-            // Ensure basic structural validity
-            if (sharedRecipe.title && sharedRecipe.category) {
-              recipe = {
-                ...sharedRecipe,
-                id: "shared-preview", // Temporary ID
-                isFavorite: false, // Reset favorite status
-                photos: [], // No photos in shared links
-                photoIds: [],
-                createdAt: new Date(),
-                updatedAt: new Date(),
-              } as Recipe;
-              isSharedPreview = true;
-            }
-          } catch (e) {
-            console.error("Error parsing shared recipe:", e);
-          }
+        const sharedRecipe = await readSharedRecipe($page.url.searchParams);
+        if (sharedRecipe) {
+          recipe = {
+            ...sharedRecipe,
+            id: "shared-preview", // Temporary ID
+            isFavorite: false, // Reset favorite status
+            photos: [], // No photos in shared links
+            photoIds: [],
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as Recipe;
+          isSharedPreview = true;
         }
       } else {
         // Normal recipe loading
@@ -105,11 +98,11 @@
       origin: recipe.origin,
     };
 
-    // Serialize and encode
-    const payload = encodeURIComponent(JSON.stringify(shareObject));
-    // Construct the share link (pointing to /recepten/shared)
-    // We use window.location.origin + base to ensure full URL
-    const shareUrl = `${window.location.origin}${base}/recepten/shared?data=${payload}`;
+    // Compact en URL-veilig (alleen A-Z a-z 0-9 - _), zodat WhatsApp de link niet afkapt
+    const shareUrl = await buildShareUrl(
+      `${window.location.origin}${base}/recepten/shared`,
+      shareObject,
+    );
 
     // Try native share first (better support for links on mobile)
     if (navigator.share) {
@@ -121,7 +114,9 @@
         });
         return;
       } catch (err) {
-        // Continue to fallback
+        // Zelf geannuleerd: dan niet alsnog WhatsApp Web openen
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        // Anders: door naar de fallback
       }
     }
 
