@@ -19,6 +19,9 @@
   let isBusy = $state(false);
   let message = $state($linkMessage ?? "");
   linkMessage.set(null);
+  // Nu vastleggen: na het koppelen stuurt de layout je al door, en dan staat
+  // ?terug= niet meer in de URL.
+  const next = returnPath(base, $page.url);
 
   async function run(action: () => Promise<LinkResult>) {
     isBusy = true;
@@ -26,7 +29,7 @@
     try {
       const result = await action();
       if (result === "ok") {
-        await goto(returnPath(base, $page.url), { replaceState: true });
+        await goto(next, { replaceState: true });
       } else {
         message = LINK_MESSAGES[result];
       }
