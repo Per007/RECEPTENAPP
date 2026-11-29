@@ -3,12 +3,14 @@
   import Spinner from "$lib/components/Spinner.svelte";
   import { goto } from "$app/navigation";
   import { base } from "$app/paths";
+  import { page } from "$app/stores";
   import Button from "$lib/components/Button.svelte";
   import {
     startNewBook,
     linkWithCode,
     linkMessage,
     LINK_MESSAGES,
+    returnPath,
     type LinkResult,
   } from "$lib/stores/link";
 
@@ -24,7 +26,7 @@
     try {
       const result = await action();
       if (result === "ok") {
-        await goto(`${base}/`, { replaceState: true });
+        await goto(returnPath(base, $page.url), { replaceState: true });
       } else {
         message = LINK_MESSAGES[result];
       }

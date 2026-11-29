@@ -4,6 +4,7 @@
   import { loadRecipes, notice, error } from "$lib/stores/recipes";
   import { startAutoRefresh } from "$lib/sync/refresh";
   import { bookCode, initBook } from "$lib/stores/book";
+  import { welcomeUrl, returnPath } from "$lib/stores/link";
   import { goto } from "$app/navigation";
   import { theme } from "$lib/stores/theme";
   import { settings } from "$lib/stores/settings";
@@ -30,9 +31,9 @@
   $effect(() => {
     if (!ready) return;
     if (!$bookCode && !isSetupRoute) {
-      goto(`${base}/welkom`, { replaceState: true });
+      goto(welcomeUrl(base, $page.url), { replaceState: true });
     } else if ($bookCode && path === `${base}/welkom`) {
-      goto(`${base}/`, { replaceState: true });
+      goto(returnPath(base, $page.url), { replaceState: true });
     }
   });
 

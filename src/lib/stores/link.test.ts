@@ -19,7 +19,28 @@ import * as db from '$lib/db/database';
 import type { Recipe } from '$lib/db/types';
 import { getBookCode, setBookCode } from './book';
 import { recipes } from './recipes';
-import { startNewBook, linkWithCode, unlinkDevice } from './link';
+import { startNewBook, linkWithCode, unlinkDevice, welcomeUrl, returnPath } from './link';
+
+describe('terug na welkom', () => {
+	const at = (path: string) => new URL(path, 'https://app.test');
+
+	it('onthoudt een gedeeld recept en gaat er daarna heen', () => {
+		const welkom = welcomeUrl('/app', at('/app/recepten/shared?s=Xk3fP9aQ2m'));
+		expect(welkom).toBe('/app/welkom?terug=%2Fapp%2Frecepten%2Fshared%3Fs%3DXk3fP9aQ2m');
+		expect(returnPath('/app', at(welkom))).toBe('/app/recepten/shared?s=Xk3fP9aQ2m');
+	});
+
+	it('vanaf de beginpagina gewoon naar welkom en terug naar begin', () => {
+		expect(welcomeUrl('/app', at('/app/'))).toBe('/app/welkom');
+		expect(returnPath('/app', at('/app/welkom'))).toBe('/app/');
+	});
+
+	it('gaat nooit naar een adres buiten de app', () => {
+		expect(returnPath('', at('/welkom?terug=https://kwaad.nl'))).toBe('/');
+		expect(returnPath('', at('/welkom?terug=//kwaad.nl'))).toBe('/');
+		expect(returnPath('', at('/welkom?terug=/%5Ckwaad.nl'))).toBe('/');
+	});
+});
 
 const mocked = vi.mocked(api);
 

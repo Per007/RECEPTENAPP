@@ -18,6 +18,25 @@ export const LINK_MESSAGES: Record<Exclude<LinkResult, 'ok'>, string> = {
 /** Melding die het welkomstscherm toont, bijvoorbeeld na een mislukte QR-koppeling. */
 export const linkMessage = writable<string | null>(null);
 
+/**
+ * Welkom-adres dat onthoudt waar je heen wilde (bijv. een gedeeld recept),
+ * zodat je daar na het maken of koppelen van een receptenboek alsnog uitkomt.
+ */
+export function welcomeUrl(base: string, target: URL): string {
+	const path = target.pathname.replace(/\/$/, '');
+	if (path === base) return `${base}/welkom`;
+	return `${base}/welkom?terug=${encodeURIComponent(target.pathname + target.search)}`;
+}
+
+/** Waar je heen gaat na het welkomstscherm; alleen paden binnen de app. */
+export function returnPath(base: string, welcome: URL): string {
+	const terug = welcome.searchParams.get('terug');
+	if (terug?.startsWith(`${base}/`) && new URL(terug, welcome).origin === welcome.origin) {
+		return terug;
+	}
+	return `${base}/`;
+}
+
 function failure(error: unknown): LinkResult {
 	return error instanceof OfflineError ? 'offline' : 'error';
 }
