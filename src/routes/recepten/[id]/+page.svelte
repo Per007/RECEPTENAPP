@@ -104,8 +104,33 @@
     }
   }
 
-  async function shareViaWhatsApp() {
+  // Op de pc (geen deelmenu van het apparaat): zelf kiezen tussen WhatsApp
+  // en de link kopiëren, om te plakken in Signal of een andere app.
+  let shareChoice = $state<{ url: string; text: string } | null>(null);
+  let copyState = $state<"idle" | "copied" | "failed">("idle");
+
+  async function copyShareLink() {
+    if (!shareChoice) return;
+    try {
+      await navigator.clipboard.writeText(shareChoice.text);
+      copyState = "copied";
+    } catch {
+      copyState = "failed";
+    }
+  }
+
+  function openWhatsApp() {
+    if (!shareChoice) return;
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareChoice.text)}`, "_blank");
+    shareChoice = null;
+  }
+
+  async function shareRecipe() {
     if (!recipe) return;
+    if (shareChoice) {
+      shareChoice = null;
+      return;
+    }
 
     // Create a shareable object (exclude heavy items like photos)
     const shareObject = {
@@ -136,17 +161,17 @@
         });
         return;
       } catch (err) {
-        // Zelf geannuleerd: dan niet alsnog WhatsApp Web openen
+        // Zelf geannuleerd: dan niet alsnog het keuzemenu tonen
         if (err instanceof DOMException && err.name === "AbortError") return;
-        // Anders: door naar de fallback
+        // Anders: door naar het keuzemenu
       }
     }
 
-    // Fallback for desktop or if share API fails
-    const text = encodeURIComponent(
-      `Bekijk dit recept: ${recipe.title} - ${shareUrl}`,
-    );
-    window.open(`https://wa.me/?text=${text}`, "_blank");
+    copyState = "idle";
+    shareChoice = {
+      url: shareUrl,
+      text: `Bekijk dit recept: ${recipe.title} - ${shareUrl}`,
+    };
   }
 
   async function handleDelete() {
@@ -376,13 +401,54 @@
                 Bewerken
               </a>
               {#if !$settings.hideWhatsappShare}
-                <Button variant="secondary" onclick={shareViaWhatsApp}>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  aria-expanded={!!shareChoice}
+                  aria-controls="share-choices"
+                  onclick={shareRecipe}
+                >
                   <Icon name="share" size={22} />
                   Delen
-                </Button>
+                </button>
               {/if}
             {/if}
           </div>
+
+          {#if shareChoice}
+            <div id="share-choices" class="share-choices">
+              <p class="share-choices-title">Hoe wil je dit recept delen?</p>
+              <div class="share-choices-buttons">
+                <Button variant="secondary" onclick={openWhatsApp}>
+                  <Icon name="external" size={22} />
+                  WhatsApp
+                </Button>
+                <Button variant="secondary" onclick={copyShareLink}>
+                  <Icon name={copyState === "copied" ? "check" : "copy"} size={22} />
+                  {copyState === "copied" ? "Link gekopieerd" : "Link kopiëren"}
+                </Button>
+              </div>
+              <p class="share-choices-hint" role="status">
+                {#if copyState === "copied"}
+                  Plak de link nu in Signal of een andere app (Ctrl+V).
+                {:else if copyState === "failed"}
+                  Kopiëren lukte niet. Selecteer de link hieronder en kopieer hem zelf.
+                {:else}
+                  Voor Signal of een andere app: kopieer de link en plak hem in je bericht.
+                {/if}
+              </p>
+              {#if copyState === "failed"}
+                <input
+                  class="share-link"
+                  type="text"
+                  readonly
+                  value={shareChoice.url}
+                  aria-label="Deellink"
+                  onfocus={(e) => e.currentTarget.select()}
+                />
+              {/if}
+            </div>
+          {/if}
         </div>
       </header>
 
@@ -754,6 +820,41 @@
     flex-wrap: wrap;
     gap: var(--space-sm);
     margin-top: var(--space-xs);
+  }
+
+  .share-choices {
+    margin-top: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--color-bg-card);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+  }
+
+  .share-choices-title {
+    font-weight: var(--font-weight-semibold);
+    margin-bottom: var(--space-sm);
+  }
+
+  .share-choices-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  .share-choices-hint {
+    margin-top: var(--space-sm);
+    color: var(--color-text-secondary);
+  }
+
+  .share-link {
+    width: 100%;
+    margin-top: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
   }
 
   .favorite-toggle.is-favorite {

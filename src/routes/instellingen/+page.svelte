@@ -205,7 +205,7 @@
 
     <div class="theme-toggle-wrapper">
       <span class="theme-label" id="whatsapp-label"
-        >Verberg WhatsApp deelknop</span
+        >Verberg deelknop</span
       >
       <label class="switch">
         <input

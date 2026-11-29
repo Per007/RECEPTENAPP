@@ -1,4 +1,4 @@
-// Recepten delen via een link (bijv. WhatsApp).
+// Recepten delen via een link (bijv. WhatsApp of Signal).
 //
 // Normaal bewaart de server het recept en bevat de link alleen een korte code:
 // ?s=<10 tekens>. Lukt dat niet (bijv. offline), dan zit het recept in de link
