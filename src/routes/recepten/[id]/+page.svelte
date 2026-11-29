@@ -2,7 +2,7 @@
   import { page } from "$app/stores";
   import { goto } from "$app/navigation";
   import { base } from "$app/paths";
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
   import { getRecipe } from "$lib/db/database";
   import {
     addRecipe,
@@ -37,11 +37,27 @@
   let sharedOffline = $state(false);
   let selectedImage = $state<string | null>(null);
 
-  const recipeId = $page.params.id ?? "";
+  /** Een gedeeld recept is net opgeslagen: laat dat duidelijk zien. */
+  let justSaved = $state(false);
+
+  // Reactief: na opslaan van een gedeeld recept hergebruikt SvelteKit deze pagina
+  // voor het nieuwe adres, dus het recept moet opnieuw geladen worden.
+  const recipeId = $derived($page.params.id ?? "");
   /** Net geïmporteerd via "Zoek met AI": de terugknop gaat dan naar de zoekresultaten. */
   const fromAiSearch = $derived($page.url.searchParams.get("van") === "zoeken");
 
-  onMount(async () => {
+  $effect(() => {
+    const id = recipeId;
+    untrack(() => loadRecipe(id));
+  });
+
+  async function loadRecipe(recipeId: string) {
+    isSharedPreview = false;
+    sharedOffline = false;
+    if (recipe?.id !== recipeId) {
+      isLoading = true;
+      justSaved = false;
+    }
     try {
       if (recipeId === "shared") {
         // Handle shared recipe link
@@ -70,7 +86,7 @@
     } finally {
       isLoading = false;
     }
-  });
+  }
 
   // Update recipe when favorites toggle (only for non-shared)
   $effect(() => {
@@ -190,11 +206,13 @@
         origin: recipe.origin === "ai" ? "ai" : undefined,
       });
 
-      // Update the local recipes store to reflect the change immediately if needed
-      // (The store should auto-update if it listens to DB, but let's be safe via navigation)
-
-      // Redirect to the newly created recipe
-      goto(`${base}/recepten/${savedRecipe.id}`);
+      // Meteen het opgeslagen recept tonen; replaceState zodat "terug" niet
+      // weer bij het voorbeeld uitkomt.
+      recipe = savedRecipe;
+      isSharedPreview = false;
+      justSaved = true;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      await goto(`${base}/recepten/${savedRecipe.id}`, { replaceState: true });
     } catch (error) {
       console.error("Error saving shared recipe:", error);
       alert(saveErrorMessage(error));
@@ -270,6 +288,14 @@
           <div class="text">
             <strong>Gedeeld recept</strong>
             <p>Dit is een voorbeeld. Sla het op om het te bewaren.</p>
+          </div>
+        </div>
+      {:else if justSaved}
+        <div class="saved-banner" role="status">
+          <span class="icon" aria-hidden="true"><Icon name="check" size={26} /></span>
+          <div class="text">
+            <strong>Opgeslagen in je recepten</strong>
+            <p>Je vindt dit recept nu bij Alle recepten.</p>
           </div>
         </div>
       {/if}
@@ -589,6 +615,28 @@
 
   .shared-banner p {
     color: var(--color-text-secondary);
+  }
+
+  .saved-banner {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+    padding: var(--space-md) var(--space-lg);
+    margin-bottom: var(--space-lg);
+    background: var(--color-success);
+    color: #fff;
+    border-radius: var(--border-radius-lg);
+  }
+
+  .saved-banner .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-full);
+    background: rgb(255 255 255 / 0.2);
   }
 
   /* ---- Kop met foto ---- */
